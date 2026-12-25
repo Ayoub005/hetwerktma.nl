@@ -18,9 +18,11 @@
     if (long) root.classList.add('live');
     return { el, long, p: null, stage: $('.stage', el), land: $('.land', el), mids: $$('.mid', el), far: $('.far', el), trucks: $$('.truck', el), wheels: $$('.wheel', el), sky: ['dawn', 'day', 'dusk', 'night'].map(k => $('.s-' + k, el)), sun: $('.sun', el), moon: $('.moon', el), tint: $('.tint', el), lights: $$('.lights', el), body: $('.truck:not(.lights)', el), panels: $$('.panel', el), dial: $$('.dial li', el), hint: $('.hint', el), d: el.dataset, now: -1 };
   });
+  const phone = matchMedia('(max-aspect-ratio:1/1) and (max-width:1000px)');
   const CAM = [760, 1800, 3230, 4700, 6170], hold = .3;
   function size() { scenes.forEach(s => { s.W = s.stage.clientWidth; s.H = s.stage.clientHeight; s.LH = s.land.clientHeight; s.k = s.LH / 900; }); $$('.road').forEach(r => r.style.setProperty('--w', r.clientWidth + 'px')); }
   function draw(s) {
+    if (s.long && phone.matches) return;
     const y = scrollY - s.top, seg = s.long ? clamp(y / (s.el.offsetHeight - s.H)) : clamp(y / s.H);
     if (s.p === null) s.p = seg;
     s.p += (seg - s.p) * (calm ? 1 : .11); if (Math.abs(seg - s.p) < .00004) s.p = seg;
@@ -34,12 +36,13 @@
         s.dial.forEach((e, n) => e.classList.toggle('on', n === at)); s.hint.classList.toggle('off', at > 0);
       }
     } else { cam = mix(+s.d.from, +s.d.to, s.p); t = mix(+s.d.t0, +s.d.t1, s.p); if (s.el.classList.contains('long')) { cam = 760; t = 0; } }
+    let roll = s.p, inn = 0; if (!s.long && phone.matches) { cam = +s.d.from; t = +s.d.t0; roll = 0; const n = performance.now(); s.t0 = s.t0 || n; const e = calm ? 1 : 1 - (1 - clamp((n - s.t0) / 2600)) ** 3; inn = (e - 1) * s.W * 1.1; s.go = e < 1; }
     const wide = s.W > s.H, focus = wide ? (s.long ? .68 : .74) : .5, view = s.W / s.k, x = cam - focus * view;
     s.mids.forEach(m => m.style.transform = `translate3d(${-(x + 600) * s.k}px,0,0)`);
     s.far.style.transform = `translate3d(${-(x * .3 + 600 + 200) * s.k}px,0,0)`;
-    const tx = (wide ? .4 : .5) * s.W - 215 * s.k + (s.long ? 0 : s.p * s.W * .25);
+    const tx = (wide ? .4 : .5) * s.W - 215 * s.k + (s.long ? 0 : roll * s.W * .25 + inn);
     s.trucks.forEach(m => m.style.transform = `translate3d(${tx}px,0,0)`);
-    const turn = (cam + (s.long ? 0 : s.p * 900)) / 20 * 57.3; s.wheels.forEach(w => w.setAttribute('transform', `rotate(${turn % 360})`));
+    const turn = (cam + (s.long ? 0 : roll * 900 + inn / (s.k || 1))) / 20 * 57.3; s.wheels.forEach(w => w.setAttribute('transform', `rotate(${turn % 360})`));
     /* sky: 0 dawn, .25 early morning, .5 day, .75 dusk, 1 night */
     const day = ease(clamp((t - .2) / .22)), dusk = ease(clamp((t - .56) / .17)), night = ease(clamp((t - .8) / .17));
     s.sky[1].style.opacity = day; s.sky[2].style.opacity = dusk; s.sky[3].style.opacity = night;
@@ -48,6 +51,24 @@
     s.moon.style.transform = `translate3d(${s.W * (wide ? .86 : .8)}px,${mix(s.H * .6, s.H * (wide ? .13 : .39), night)}px,0)`; s.moon.style.opacity = night;
     const dark = Math.max((1 - ease(clamp(t / .4))) * .36, dusk * .26, night * .56);
     s.tint.style.opacity = dark; s.lights.forEach(l => l.style.opacity = clamp((dark - .12) * 4.5)); const br = Math.round((1 - dark * .85) * 50) / 50; if (br !== s.br) { s.br = br; s.body.style.filter = br < 1 ? `brightness(${br})` : ''; }
+  }
+
+  /* ---- phone: truck seen from above, driving down the road ---- */
+  const map = $('.map'), tk = $('.tk');
+  const cx = y => 195 - 88 * Math.cos(Math.PI * (y - 1050) / 880), deg = 180 / Math.PI;
+  function ride() {
+    if (!map || !phone.matches) return;
+    const m = map.getBoundingClientRect(); if (m.bottom < -200 || m.top > innerHeight) return;
+    const s = m.height / 4060, y = ($('.hold').getBoundingClientRect().top - m.top) / s, x = cx(y), q = (a, b) => clamp((y - a) / (b - a));
+    tk.style.transform = `translate3d(${m.width / 2 + (x - 195) * s}px,0,0)`;
+    const slope = Math.atan((cx(y + 6) - cx(y - 6)) / 12), rear = Math.atan2(cx(y - 38) - cx(y - 160), 122);
+    $('#cab').setAttribute('transform', `rotate(${-slope * deg})`);
+    $('#trl').setAttribute('transform', `translate(${cx(y - 30) - x} 0) rotate(${-rear * deg} 0 -32)`);
+    $('#hlb').style.opacity = Math.max(1 - q(300, 800), q(2300, 2700));
+    if (calm) return;
+    $('#jib').setAttribute('transform', `rotate(${mix(-105, 25, q(1500, 2450))})`);
+    $('#boat').setAttribute('transform', `translate(0 ${mix(3120, 2380, q(2300, 3300))})`);
+    const w = q(2700, 3130); $('#clean').setAttribute('height', w * 96); $('#bot').setAttribute('transform', `translate(0 ${3020 + w * 96})`);
   }
 
   /* ---- scroll-linked pieces ---- */
@@ -62,8 +83,8 @@
   const top = $('.top'), wa = $('.wa');
   function frame() {
     const y = scrollY; let busy = y !== last;
-    scenes.forEach(s => { if (y < s.top + s.el.offsetHeight + 100) { const o = s.p; draw(s); if (o !== s.p) busy = true; } });
-    if (y !== last) { linked(); if (Math.abs(y - lastTop) > 8) { const inScene = scenes.some(s => s.long && y < s.el.offsetHeight - s.H); top.classList.toggle('hide', y > lastTop && y > 200 && !inScene); lastTop = y; } wa.classList.toggle('off', scenes.some(s => s.long && y < s.el.offsetHeight - s.H * .5)); last = y; }
+    scenes.forEach(s => { if (y < s.top + s.el.offsetHeight + 100) { const o = s.p; draw(s); if (o !== s.p || s.go) busy = true; } });
+    if (y !== last) { ride(); linked(); if (Math.abs(y - lastTop) > 8) { const inScene = scenes.some(s => s.long && !phone.matches && y < s.el.offsetHeight - s.H); top.classList.toggle('hide', y > lastTop && y > 200 && !inScene); lastTop = y; } wa.classList.toggle('off', (phone.matches && map ? y < map.offsetTop + map.offsetHeight - innerHeight * .4 : scenes.some(s => s.long && y < s.el.offsetHeight - s.H * .5))); last = y; }
     idle = busy ? 0 : idle + 1;
     if (idle < 30) requestAnimationFrame(frame); else running = false;
   }

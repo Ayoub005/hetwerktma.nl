@@ -90,7 +90,7 @@ h3{font-size:1.4rem;font-weight:740;font-stretch:106%;letter-spacing:-.01em}
 @media(max-aspect-ratio:1/1){.land{--h:58%}.long .land{bottom:62px}.long .stage{background:#2B3646}.long .sky{bottom:60px}.scene.short .land{--h:54%}.live .dial{inset-inline:var(--pad);justify-content:space-between;bottom:14px;font-size:.8rem}.dial li{padding:5px 8px}.live .hint{display:none}.live .long .panel{top:92px}.hero{padding-top:100px}.panel .lead,.hero .lead{font-size:1.04rem;margin-top:.8em}.scene .row{margin-top:1.1em}.scene .btn{min-height:50px;padding-inline:1.1em}}
 
 /* swipe */
-section:not(.drive){padding-block:clamp(72px,10vw,140px)}
+section:not(.drive,.ride){padding-block:clamp(72px,10vw,140px)}
 .swipe{background:var(--ink);color:#fff;overflow:hidden}
 .sw{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(40px,6vw,100px);align-items:center}.swt,.swd{min-width:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:1.8em}.chips button{min-height:44px;padding:0 1.05em;border:0;border-radius:10px;background:#ffffff1c;font-weight:620;cursor:pointer;transition:background .2s}.chips button:hover{background:#ffffff33}.chips [aria-pressed=true]{background:#fff;color:var(--ink)}
@@ -150,3 +150,22 @@ input[type=range]{width:100%;height:44px;accent-color:var(--deep)}.hm{font-size:
 .scene .btn.ghost{--b:var(--ink);--c:#fff;box-shadow:none}
 @media(max-height:900px) and (min-aspect-ratio:1/1){.hero{padding-top:104px}.hero .huge{font-size:clamp(2.2rem,min(5.2vw,9.4vh),4.8rem)}.hero .lead{margin-top:.8em}.hero .row{margin-top:1.2em}}
 @media(max-width:360px){.big{font-size:1.85rem}.huge{font-size:2rem}.mega{font-size:2.5rem}.wrap,.top,.panel{padding-inline:16px}.filter,form,.sw,.two{min-width:0}.mob nav a{font-size:1.75rem}}
+
+/* phone: the same trip from above, the road runs down with your finger */
+.ride{display:none}
+@media(max-aspect-ratio:1/1) and (max-width:1000px){
+.drive{position:absolute;inset:0 0 auto;height:0!important;overflow:hidden;visibility:hidden}.drive *{visibility:hidden!important}
+.ride{display:block;color:#fff;--s:clamp(.82,calc(100vw / 390px),1.3)}
+.gate{position:relative;z-index:4;background:var(--ink);padding:96px var(--pad) 40px}.gate .lead{max-width:25em}.gate::after{content:"";position:absolute;inset:100% 0 auto;height:14px;background:repeating-linear-gradient(115deg,var(--accent) 0 18px,var(--ink) 18px 36px)}
+.gate .btn.ghost{box-shadow:inset 0 0 0 2px #fff}
+.map{position:relative;height:calc(var(--mh)*var(--s)*1px);background:#76AD5F}
+.ground{position:absolute;inset:0;overflow:hidden;direction:ltr}.ground svg{position:absolute;top:0;left:50%;width:calc(990px*var(--s));height:calc(var(--mh)*var(--s)*1px);margin-left:calc(-495px*var(--s))}
+.light{position:absolute;inset:0;background:linear-gradient(#3A2A6B99,#C4607A55 9%,#FFB27A26 20%,#fff0 30%,#fff0 50%,#FF8A4A40 60%,#8A2F5C73 68%,#141B4Aa6 77%,#070D24c4 86%,#070D24cc)}
+.hold{position:sticky;z-index:2;top:62vh;top:62svh;height:0;direction:ltr;transform:translateY(calc(150px*var(--s)))}
+.tk{position:absolute;left:0;top:calc(-190px*var(--s));width:calc(120px*var(--s));height:calc(420px*var(--s));margin-left:calc(-60px*var(--s));overflow:visible;will-change:transform}
+.sign{position:absolute;z-index:3;top:calc(var(--y)*var(--s)*1px);inset-inline:14px;max-width:520px;margin-inline:auto;padding:20px 22px 24px;border-radius:18px;background:var(--ink);box-shadow:inset 0 0 0 3px #fff,0 26px 30px -8px #0b162666}
+.sign::before,.sign::after{content:"";position:absolute;top:-16px;bottom:-16px;width:9px;border-radius:5px;background:#8A99A8;z-index:-1;inset-inline-start:26px}.sign::after{inset-inline:auto 26px}
+.sign h2{font-size:clamp(1.8rem,8.2vw,2.7rem);font-weight:820;font-stretch:110%;letter-spacing:-.03em}.sign p:not(.cl){margin-top:.6em;line-height:1.45}.sign .btn{margin-top:1em}.sign .cl{margin-bottom:.6em}.sign .cl time{background:#2A3B52}
+.fk{animation:fork 5s ease-in-out infinite alternate}.dg{animation:dg 6s ease-in-out infinite alternate}.bm{animation:bm 5s ease-in-out infinite alternate}
+}
+@keyframes dg{from{transform:rotate(-50deg)}to{transform:rotate(40deg)}}@keyframes bm{from{transform:rotate(-30deg)}to{transform:rotate(34deg)}}

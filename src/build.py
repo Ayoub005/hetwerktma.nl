@@ -5,6 +5,7 @@ import shutil
 from html import escape as e
 
 from content import *
+import ride
 import world
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -68,7 +69,7 @@ class Site:
 <title>{ttl}</title><meta name="description" content="{e(t("meta"))}">{'<meta name="robots" content="noindex">' if PREVIEW else ""}
 <meta property="og:title" content="{e(ttl)}"><meta property="og:description" content="{e(t("meta"))}"><meta name="theme-color" content="#0B1626">{alts}
 <link rel="icon" href="{s.base}assets/icon.svg"><link rel="preload" href="{s.base}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{s.base}assets/style.css?v=2"><script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
+<link rel="stylesheet" href="{s.base}assets/style.css?v=3"><script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
 <body class="{cls}"><a class="skip" href="#main">{t("skip")}</a>
 <header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}<b>Het Werkt MA</b></a>
 <nav class="nav" aria-label="{t("menu")}">{nav}</nav>
@@ -84,7 +85,7 @@ class Site:
 <div class="wrap legal"><span>© 2026 Het Werkt MA</span><span>KvK [KVK-NUMMER]</span><span>BTW [BTW-NUMMER]</span><a href="{s.u("privacy")}">{t("privacy")}</a><a href="{s.u("voorwaarden")}">{t("terms")}</a><a href="{s.u("cookies")}">{t("cookies")}</a></div></footer>
 <a class="wa" href="{s.wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">{WA}</a>
 {s.dialog()}
-<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.base}assets/app.js?v=2" defer></script></body></html>'''
+<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.base}assets/app.js?v=3" defer></script></body></html>'''
 
     def dialog(s):
         t = s.t
@@ -143,6 +144,8 @@ class Site:
         stats = "".join(f'<div><dt>{t(k)}</dt><dd data-n="{n}">{n}</dd></div>' for k, n in (("st1", len(JOBS)), ("st2", 4), ("st3", 4), ("st4", 2015)))
         hello = "".join(f'<span lang="{l}">{w}</span>' for l, w in (("nl", "Welkom"), ("en", "Welcome"), ("pt", "Bem-vindo"), ("ar", "أهلًا")))
         b = f'<section class="drive">{scene(panels + f"""<div class="hint" aria-hidden="true">{t("ride")}</div><ol class="dial" aria-hidden="true"><li>05:00</li><li>05:30</li><li>10:00</li><li>18:00</li><li>23:00</li></ol>""", 0, 0, 0, 1, "long")}</section>'
+        signs = "".join(f'<div class="sign" style="--y:{y}"><p class="cl"><time>{SECTORS[k][1]}</time> {s.x(SECTORS[k][3])}</p><h2>{s.x(SECTORS[k][4])}</h2><p>{s.x(SECTORS[k][5])}</p>{s.btn(s.u("sectoren/" + SECTORS[k][0]), t("nvac").format(sum(j[0] == k for j in JOBS)), "sm")}</div>' for k, y in zip(ORDER, (600, 1440, 2330, 3220)))
+        b += f'<section class="ride"><div class="gate"><h1 class="mega stretch"><span>{t("h1a")}</span> <span>{t("h1b")}</span></h1><p class="lead">{t("herop")}</p><div class="row">{s.btn("#swipe", t("wantwork"))}{s.btn(s.u("werkgevers"), t("wantstaff"), "ghost")}</div></div><div class="map" style="--mh:{ride.H}"><div class="ground">{ride.BASE}<div class="light"></div>{ride.LIT}</div><div class="hold">{ride.TRUCK}</div>{signs}</div></section>'
         b += s.deck() + s.band()
         b += f'<section class="emp"><div class="wrap two"><div><h2 class="big">{t("emph")}</h2><p class="lead">{t("empp")}</p>{s.btn(s.u("werkgevers"), t("request"))}</div><dl class="stats">{stats}</dl></div></section>'
         b += s.route(STEPS, t("routeh"))
