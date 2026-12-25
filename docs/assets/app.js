@@ -1,0 +1,152 @@
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const D = JSON.parse($('#data').textContent), root = document.documentElement;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+  if (/kleur=rood/.test(location.search)) $$('a[href]').forEach(a => { const h = a.getAttribute('href'); if (/^\.\./.test(h)) { const [u, k] = h.split('#'); a.setAttribute('href', u + '?kleur=rood' + (k ? '#' + k : '')); } });
+
+  /* ---- menu ---- */
+  const burger = $('.burger'), mob = $('.mob');
+  const menu = on => { burger.setAttribute('aria-expanded', on); mob.classList.toggle('on', on); mob.inert = !on; document.body.style.overflow = on ? 'hidden' : ''; };
+  burger.onclick = () => menu(!mob.classList.contains('on'));
+  addEventListener('keydown', e => { if (e.key === 'Escape') { if (mob.classList.contains('on')) { menu(false); burger.focus(); } $$('.dd[open]').forEach(d => d.open = false); } });
+  addEventListener('click', e => $$('.dd[open]').forEach(d => d.contains(e.target) || (d.open = false)));
+
+  /* ---- the living landscape: camera, time of day, truck ---- */
+  const scenes = $$('.scene').map(el => {
+    const long = el.classList.contains('long') && !calm;
+    if (long) root.classList.add('live');
+    return { el, long, p: null, stage: $('.stage', el), land: $('.land', el), mids: $$('.mid', el), far: $('.far', el), trucks: $$('.truck', el), wheels: $$('.wheel', el), sky: ['dawn', 'day', 'dusk', 'night'].map(k => $('.s-' + k, el)), sun: $('.sun', el), moon: $('.moon', el), tint: $('.tint', el), lights: $$('.lights', el), body: $('.truck:not(.lights)', el), panels: $$('.panel', el), dial: $$('.dial li', el), hint: $('.hint', el), d: el.dataset, now: -1 };
+  });
+  const CAM = [760, 1800, 3230, 4700, 6170], hold = .3;
+  function size() { scenes.forEach(s => { s.W = s.stage.clientWidth; s.H = s.stage.clientHeight; s.LH = s.land.clientHeight; s.k = s.LH / 900; }); $$('.road').forEach(r => r.style.setProperty('--w', r.clientWidth + 'px')); }
+  function draw(s) {
+    const y = scrollY - s.top, seg = s.long ? clamp(y / (s.el.offsetHeight - s.H)) : clamp(y / s.H);
+    if (s.p === null) s.p = seg;
+    s.p += (seg - s.p) * (calm ? 1 : .11); if (Math.abs(seg - s.p) < .00004) s.p = seg;
+    let cam, t, at = 0;
+    if (s.long) {
+      const q = s.p * 4, i = Math.min(3, Math.floor(q)), f = ease(clamp((q - i - hold / 2) / (1 - hold)));
+      cam = mix(CAM[i], CAM[i + 1], f); t = (i + f) / 4; at = Math.round(q);
+      if (at !== s.now) {
+        s.now = at;
+        s.panels.forEach((e, n) => { e.classList.toggle('on', n === at); e.classList.toggle('out', n < at); e.inert = n !== at; });
+        s.dial.forEach((e, n) => e.classList.toggle('on', n === at)); s.hint.classList.toggle('off', at > 0);
+      }
+    } else { cam = mix(+s.d.from, +s.d.to, s.p); t = mix(+s.d.t0, +s.d.t1, s.p); if (s.el.classList.contains('long')) { cam = 760; t = 0; } }
+    const wide = s.W > s.H, focus = wide ? (s.long ? .68 : .74) : .5, view = s.W / s.k, x = cam - focus * view;
+    s.mids.forEach(m => m.style.transform = `translate3d(${-(x + 600) * s.k}px,0,0)`);
+    s.far.style.transform = `translate3d(${-(x * .3 + 600 + 200) * s.k}px,0,0)`;
+    const tx = (wide ? .4 : .5) * s.W - 215 * s.k + (s.long ? 0 : s.p * s.W * .25);
+    s.trucks.forEach(m => m.style.transform = `translate3d(${tx}px,0,0)`);
+    const turn = (cam + (s.long ? 0 : s.p * 900)) / 20 * 57.3; s.wheels.forEach(w => w.setAttribute('transform', `rotate(${turn % 360})`));
+    /* sky: 0 dawn, .25 early morning, .5 day, .75 dusk, 1 night */
+    const day = ease(clamp((t - .2) / .22)), dusk = ease(clamp((t - .56) / .17)), night = ease(clamp((t - .8) / .17));
+    s.sky[1].style.opacity = day; s.sky[2].style.opacity = dusk; s.sky[3].style.opacity = night;
+    const a = clamp((t + .02) / .84), sx = (wide && !s.long ? .88 : mix(.52, .97, a)) * s.W, sy = s.H * (wide ? .74 - Math.sin(a * Math.PI) * .6 : .62 - Math.sin(a * Math.PI) * .2);
+    s.sun.style.transform = `translate3d(${sx - 60}px,${sy}px,0)`; s.sun.style.opacity = 1 - night;
+    s.moon.style.transform = `translate3d(${s.W * (wide ? .86 : .8)}px,${mix(s.H * .6, s.H * (wide ? .13 : .39), night)}px,0)`; s.moon.style.opacity = night;
+    const dark = Math.max((1 - ease(clamp(t / .4))) * .36, dusk * .26, night * .56);
+    s.tint.style.opacity = dark; s.lights.forEach(l => l.style.opacity = clamp((dark - .12) * 4.5)); const br = Math.round((1 - dark * .85) * 50) / 50; if (br !== s.br) { s.br = br; s.body.style.filter = br < 1 ? `brightness(${br})` : ''; }
+  }
+
+  /* ---- scroll-linked pieces ---- */
+  $$('.say').forEach(p => p.innerHTML = p.textContent.split(' ').map(w => `<i>${w}</i>`).join(' '));
+  const roads = $$('.route'), says = $$('.say');
+  function linked() {
+    const vh = innerHeight;
+    roads.forEach(r => { const b = $('ol', r).getBoundingClientRect(), p = clamp((vh * .86 - b.top) / (b.height + vh * .38)); $('.road', r).style.setProperty('--p', p); $$('.wheel', r).forEach(w => w.setAttribute('transform', `rotate(${p * 2600})`)); $$('li', r).forEach((l, i) => l.classList.toggle('on', p > i * .235 + .05)); });
+    says.forEach(s => { const b = s.getBoundingClientRect(), p = clamp((vh * .82 - b.top) / (b.height + vh * .22)), w = s.children; for (let i = 0; i < w.length; i++) w[i].classList.toggle('on', calm || i / w.length < p); });
+  }
+  let last = -1, idle = 0, lastTop = 0;
+  const top = $('.top'), wa = $('.wa');
+  function frame() {
+    const y = scrollY; let busy = y !== last;
+    scenes.forEach(s => { if (y < s.top + s.el.offsetHeight + 100) { const o = s.p; draw(s); if (o !== s.p) busy = true; } });
+    if (y !== last) { linked(); if (Math.abs(y - lastTop) > 8) { const inScene = scenes.some(s => s.long && y < s.el.offsetHeight - s.H); top.classList.toggle('hide', y > lastTop && y > 200 && !inScene); lastTop = y; } wa.classList.toggle('off', scenes.some(s => s.long && y < s.el.offsetHeight - s.H * .5)); last = y; }
+    idle = busy ? 0 : idle + 1;
+    if (idle < 30) requestAnimationFrame(frame); else running = false;
+  }
+  let running = false; const wake = () => { if (!running) { running = true; idle = 0; requestAnimationFrame(frame); } };
+  function setup() { size(); scenes.forEach(s => s.top = s.el.getBoundingClientRect().top + scrollY); last = -1; wake(); }
+  setup(); addEventListener('scroll', wake, { passive: true }); addEventListener('resize', setup); addEventListener('load', setup);
+
+  /* ---- reveal and counters ---- */
+  if (!calm && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.classList.add('in'); }), { rootMargin: '0px 0px -8% 0px' });
+    $$('main section:not(.drive) :is(.big,.serv li,.lines li,.pic,.vs>div,.deck),main .serv li').forEach(el => { el.classList.add('rv'); el.style.transitionDelay = (el.matches('li,.pic') ? [...el.parentNode.children].indexOf(el) % 4 * .07 : 0) + 's'; io.observe(el); });
+    $$('.seal').forEach(e => io.observe(e));
+    const co = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; co.unobserve(e.target); const n = +e.target.dataset.n, t0 = performance.now(), from = n > 1000 ? n - 60 : 0; (function f(t) { const q = clamp((t - t0) / 1500); e.target.textContent = Math.round(mix(from, n, 1 - (1 - q) ** 4)); if (q < 1) requestAnimationFrame(f); })(t0); }));
+    $$('[data-n]').forEach(e => co.observe(e));
+  } else $$('.seal').forEach(e => e.classList.add('in'));
+
+  /* ---- match dialog + confetti ---- */
+  const dlg = $('.match');
+  function openMatch(name, party) { $('.mj', dlg).textContent = name; $('[name=job]', dlg).value = name; $('.ok', dlg).textContent = ''; dlg.showModal(); if (party && !calm) confetti($('canvas', dlg)); }
+  $$('[data-close]').forEach(b => b.onclick = () => dlg.close());
+  dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+  $$('[data-job]').forEach(b => b.onclick = () => openMatch(b.dataset.job, true));
+  function confetti(cv) {
+    const c = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight, col = [getComputedStyle(root).getPropertyValue('--accent'), '#0B1626', '#2BA8A0', '#FFC233', '#2C8FD0'];
+    const ps = Array.from({ length: 130 }, (_, i) => ({ x: W / 2, y: H * .42, vx: (Math.random() - .5) * 26, vy: -Math.random() * 20 - 4, r: Math.random() * 6, s: 6 + Math.random() * 9, c: col[i % 5] }));
+    let n = 0; (function f() { c.clearRect(0, 0, W, H); ps.forEach(p => { p.vy += .55; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += .16; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); c.restore(); }); if (++n < 150 && dlg.open) requestAnimationFrame(f); else c.clearRect(0, 0, W, H); })();
+  }
+
+  /* ---- swipe deck ---- */
+  const deck = $('.deck');
+  if (deck) {
+    let list = D.jobs, i = 0, hist = [];
+    const art = k => $(`template[data-s=${k}]`).content.cloneNode(true);
+    const make = j => { const c = document.createElement('article'); c.className = 'card'; c.innerHTML = `<b class="stamp y">${D.yes}</b><b class="stamp n">${D.no}</b><div class="im sk-${j.s}"></div><div class="tx"><small>${j.c}</small><h3>${j.n}</h3><p>${j.d}</p><div class="f"><span>${j.p}</span><span>${D.contract}</span></div></div>`; $('.im', c).append(art(j.s)); return c; };
+    const cards = () => $$('.card:not(.gone)', deck);
+    function fill() { $$('.card', deck).forEach(c => c.remove()); for (let k = Math.min(i + 2, list.length - 1); k >= i; k--) deck.append(make(list[k])); arm(); }
+    function arm() { const cs = cards(), top = cs[cs.length - 1]; cs.forEach(c => { c.setAttribute('aria-hidden', c !== top); c.onpointerdown = null; }); if (top) top.onpointerdown = grab; }
+    function go(dir, vy = 0) {
+      const cs = cards(), c = cs[cs.length - 1]; if (!c) return;
+      const j = list[i]; hist.push(i); i++; c.classList.add('gone'); c.classList.remove('drag');
+      $(dir > 0 ? '.y' : '.n', c).style.opacity = 1;
+      c.getBoundingClientRect(); c.style.transform = `translate(${dir * 720}px,${vy}px) rotate(${dir * 28}deg)`; c.style.opacity = 0; setTimeout(() => c.remove(), 450);
+      if (i + 2 < list.length) deck.insertBefore(make(list[i + 2]), $('.card', deck)); arm();
+      if (dir > 0) setTimeout(() => openMatch(j.n, true), 330);
+    }
+    function grab(e) {
+      if (e.button) return; const c = e.currentTarget, x0 = e.clientX, y0 = e.clientY; let dx = 0, dy = 0, t0 = e.timeStamp;
+      c.classList.add('drag'); c.setPointerCapture(e.pointerId);
+      c.onpointermove = m => { dx = m.clientX - x0; dy = m.clientY - y0; c.style.transform = `translate(${dx}px,${dy * .4}px) rotate(${dx * .06}deg)`; $('.y', c).style.opacity = clamp(dx / 90); $('.n', c).style.opacity = clamp(-dx / 90); };
+      const up = u => { c.onpointermove = c.onpointerup = c.onpointercancel = null; const fast = Math.abs(dx) / (u.timeStamp - t0 + 1) > .55 && Math.abs(dx) > 30; if (u.type === 'pointerup' && (Math.abs(dx) > 105 || fast)) go(Math.sign(dx), dy); else { c.classList.remove('drag'); c.style.transform = ''; $$('.stamp', c).forEach(s => s.style.opacity = 0); } };
+      c.onpointerup = c.onpointercancel = up;
+    }
+    $('.act.yes').onclick = () => go(1); $('.act.no').onclick = () => go(-1);
+    $('.act.back').onclick = () => { if (hist.length) { i = hist.pop(); fill(); const c = cards().pop(); c.animate([{ transform: 'translate(-500px,0) rotate(-20deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: calm ? 0 : 450, easing: 'cubic-bezier(.2,.8,.2,1)' }); } };
+    $('[data-again]').onclick = () => { i = 0; hist = []; fill(); };
+    $$('.chips button').forEach(b => b.onclick = () => { $$('.chips button').forEach(o => o.setAttribute('aria-pressed', o === b)); list = b.dataset.f ? D.jobs.filter(j => j.s === b.dataset.f) : D.jobs; i = 0; hist = []; fill(); });
+    fill();
+    /* a small nudge the first time the deck is seen */
+    if (!calm) new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); const c = cards().pop(); setTimeout(() => c && c.isConnected && c.animate([{ transform: 'none' }, { transform: 'translateX(70px) rotate(5deg)' }, { transform: 'translateX(-50px) rotate(-4deg)' }, { transform: 'none' }], { duration: 1500, easing: 'ease-in-out' }), 800); } }, { threshold: .6 }).observe(deck);
+  }
+
+  /* ---- job list filter ---- */
+  const q = $('#q'), fs = $('#fs');
+  if (q) { const run = () => { let n = 0; $$('.jobs li').forEach(l => { const ok = (!fs.value || l.dataset.s === fs.value) && q.value.toLowerCase().trim().split(/\s+/).every(w => l.dataset.q.includes(w)); l.hidden = !ok; n += ok; }); $('.count b').textContent = n; $('.none').hidden = n > 0; }; q.oninput = fs.onchange = run; }
+
+  /* ---- people slider ---- */
+  const range = $('input[type=range]'), crew = $('.crew');
+  if (crew) {
+    const hats = ['#FFC233', '#FF7A1A', '#fff', '#2BA8A0'], vest = ['#FF7A1A', '#2BA8A0', '#FFC233', '#16263B'];
+    const one = i => `<svg viewBox="0 0 40 62"><path d="M14 40v20M26 40v20" stroke="#22324A" stroke-width="8" stroke-linecap="round"/><path d="M7 24q13-8 26 0v18H7z" fill="${vest[i % 4]}"/><path d="M7 33h26" stroke="#FFF3C9" stroke-width="4"/><circle cx="20" cy="13" r="8" fill="${['#C98B62', '#8A5A3C', '#E8B48F'][i % 3]}"/><path d="M9 12Q20-6 31 12z" fill="${hats[(i + 1) % 4]}" stroke="#0B1626" stroke-width="1"/></svg>`;
+    const run = () => { const n = +range.value; $('.hm').textContent = n; while (crew.children.length > n) crew.lastChild.remove(); while (crew.children.length < n) crew.insertAdjacentHTML('beforeend', one(crew.children.length)); };
+    range.oninput = run; run();
+  }
+
+  /* ---- forms: nothing is stored, the message opens in WhatsApp or the mail app ---- */
+  $$('form[data-msg]').forEach(f => f.addEventListener('submit', e => {
+    e.preventDefault();
+    const lines = $$('[data-label]', f).filter(x => x.value).map(x => `${x.dataset.label}: ${x.value}`), text = [f.dataset.msg, '', ...lines].join('\n'), enc = encodeURIComponent;
+    if (e.submitter && e.submitter.value === 'mail') location.href = `mailto:${D.mail}?subject=${enc(f.dataset.msg)}&body=${enc(text)}`; else window.open(`https://wa.me/${D.wa}?text=${enc(text)}`, '_blank', 'noopener');
+    $('.ok', f).textContent = $('.ok', f).dataset.ok;
+  }));
+
+  /* ---- open or closed, in Dutch time ---- */
+  const now = $('.now');
+  if (now) { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Amsterdam', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value])), h = +p.hour, o = p.weekday === 'Sun' ? false : p.weekday === 'Sat' ? h >= 9 && h < 13 : h >= 8 && h < 18; now.textContent = o ? D.open : D.closed; now.classList.toggle('open', o); }
+})();

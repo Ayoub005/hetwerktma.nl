@@ -1,0 +1,234 @@
+"""Builds the whole website into docs/.  Run:  python3 src/build.py"""
+import json
+import pathlib
+import shutil
+from html import escape as e
+
+from content import *
+import world
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "docs"
+PREVIEW = True  # True = hidden from Google. Set to False when the site goes live on hetwerktma.nl
+ORDER = ["transport", "bouw", "schoonmaak", "beveiliging"]
+WA = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.2c-.9.6-1 1.7-.3 3a8.5 8.5 0 0 0 4 3.9c1.3.6 2.4.4 2.9-.6l-2-1.3-1 .8a5.5 5.5 0 0 1-2.5-2.5l.8-1z" fill="currentColor"/></svg>'
+ARROW = '<svg class="i arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+MARK = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="11" fill="var(--accent)"/><path d="M10 34V15l8 11 8-11v19" fill="none" stroke="var(--on)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M27 34l6-19 6 19" fill="none" stroke="var(--on)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></svg>'
+
+
+def svg(body, w=8000, x=-600, extra=""):
+    return f'<svg viewBox="{x} 0 {w} 900" {extra} aria-hidden="true">{body}</svg>'
+
+
+def scene(inner, start, end, t0, t1, cls=""):
+    """The living landscape. start/end = camera position, t0/t1 = time of day 0..1."""
+    return f'''<div class="scene {cls}" data-from="{start}" data-to="{end}" data-t0="{t0}" data-t1="{t1}">
+<div class="stage"><div class="sky s-dawn"></div><div class="sky s-day"></div><div class="sky s-dusk"></div><div class="sky s-night"></div>
+<div class="sun"></div>
+<div class="land"><div class="lay far">{svg(world.FAR, 3800)}</div><div class="lay mid">{svg(world.DEFS + '<g id="w">' + world.MID + '</g>')}</div>
+</div>
+<div class="tint"></div><div class="moon"></div>
+<div class="land"><div class="lay mid lights">{svg('<g id="l">' + world.LIGHTS + '</g>')}</div><div class="truck">{svg(world.TRUCK, 440, 0, 'style="overflow:visible"').replace("0 0 440 900", "0 -168 440 168")}</div><div class="truck lights">{svg('<path d="M412 -50L760 -96V6L412 -40Z" fill="url(#beam)"/><circle cx="410" cy="-49" r="9" fill="#FFF6D8"/><rect x="-2" y="-60" width="7" height="16" fill="#FF4A3D"/>', 440, 0, 'style="overflow:visible"').replace("0 0 440 900", "0 -168 440 168")}</div></div>
+{inner}</div></div>'''
+
+
+def crop(sector, h=460, w=640):
+    x = {"transport": 1700, "bouw": 2960, "schoonmaak": 4460, "beveiliging": 5960}[sector]
+    hh = 660 if sector in ("bouw", "schoonmaak", "beveiliging") else 420
+    ww = int(hh * w / h)
+    return f'<svg class="crop" viewBox="{x} {890 - hh} {ww} {hh}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><use href="#w"/>' + ('<rect x="-600" y="0" width="8000" height="900" fill="#0B1430" opacity=".5"/><use href="#l"/>' if sector == "beveiliging" else "") + "</svg>"
+
+
+class Site:
+    def __init__(s, lang):
+        s.l, s.i = lang, LANGS.index(lang)
+
+    def t(s, k): return T[k][s.i]
+    def x(s, tup): return tup[s.i]
+    def u(s, slug=""): return f"{s.base}{s.l}/{slug + '/' if slug else ''}"
+    def btn(s, href, txt, cls="", icon=ARROW): return f'<a class="btn {cls}" href="{href}"><span>{txt}</span>{icon}</a>'
+    def wa(s, msg="msgq"):
+        from urllib.parse import quote
+        return f"https://wa.me/{PHONE}?text={quote(s.t(msg))}"
+
+    # ---------- shell
+    def page(s, slug, title, body, cls=""):
+        t = s.t
+        s_links = "".join(f'<a href="{s.u("sectoren/" + SECTORS[k][0])}">{s.x(SECTORS[k][3])}</a>' for k in ORDER)
+        cur = lambda p: ' aria-current="page"' if slug == p else ""
+        nav = f'''<a href="{s.u("vacatures")}"{cur("vacatures")}>{t("jobs")}</a><details class="dd"><summary>{t("sectors")}</summary><div>{s_links}</div></details>
+<a href="{s.u("werkgevers")}"{cur("werkgevers")}>{t("employers")}</a><a href="{s.u("werkzoekenden")}"{cur("werkzoekenden")}>{t("seekers")}</a><a href="{s.u("over-ons")}"{cur("over-ons")}>{t("about")}</a><a href="{s.u("contact")}"{cur("contact")}>{t("contact")}</a>'''
+        langs = "".join(f'<a lang="{l}" hreflang="{l}" href="{s.base}{l}/{slug + "/" if slug else ""}"{" aria-current=true" if l == s.l else ""}>{LANG_NAMES[l]}</a>' for l in LANGS)
+        alts = "".join(f'<link rel="alternate" hreflang="{l}" href="https://www.hetwerktma.nl/{l}/{slug + "/" if slug else ""}">' for l in LANGS)
+        jobs = [{"s": j[0], "c": s.x(SECTORS[j[0]][3]), "p": s.x(LOC[j[1]]), "n": s.x(j[2]), "d": s.x(j[3])} for j in JOBS]
+        js = {"wa": PHONE, "mail": MAIL, "jobs": jobs, "yes": t("yes"), "no": t("no"), "contract": t("contract"), "hours": t("hours"), "apply": t("apply"), "msg": t("msgapply"), "job": t("job"), "nvac": t("found"), "open": t("opennow"), "closed": t("closednow")}
+        ttl = f"{title} | Het Werkt MA" if slug else f"Het Werkt MA | {t('h1a')} {t('h1b')}"
+        return f'''<!doctype html>
+<html lang="{s.l}" dir="{"rtl" if s.l == "ar" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{ttl}</title><meta name="description" content="{e(t("meta"))}">{'<meta name="robots" content="noindex">' if PREVIEW else ""}
+<meta property="og:title" content="{e(ttl)}"><meta property="og:description" content="{e(t("meta"))}"><meta name="theme-color" content="#0B1626">{alts}
+<link rel="icon" href="{s.base}assets/icon.svg"><link rel="preload" href="{s.base}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{s.base}assets/style.css"><script>document.documentElement.classList.add("js");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
+<body class="{cls}"><a class="skip" href="#main">{t("skip")}</a>
+<header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}<b>Het Werkt MA</b></a>
+<nav class="nav" aria-label="{t("menu")}">{nav}</nav>
+<details class="dd lang"><summary aria-label="{t("language")}: {LANG_NAMES[s.l]}">{s.l.upper()}</summary><div>{langs}</div></details>
+<a class="btn sm cta" href="{s.u("werkgevers")}#aanvraag"><span>{t("request")}</span></a>
+<button class="burger" aria-label="{t("menu")}" aria-expanded="false" aria-controls="mob"><i></i><i></i></button></header>
+<div class="mob" id="mob" inert><nav aria-label="{t("menu")}"><a href="{s.u("vacatures")}">{t("jobs")}</a><a href="{s.u("werkzoekenden")}">{t("seekers")}</a><a href="{s.u("werkgevers")}">{t("employers")}</a><a href="{s.u("over-ons")}">{t("about")}</a><a href="{s.u("contact")}">{t("contact")}</a></nav><div class="msec">{s_links}</div><div class="mlang">{langs}</div></div>
+<main id="main">{body}</main>
+<footer><div class="wrap foot"><div><a class="logo" href="{s.u()}">{MARK}<b>Het Werkt MA</b></a><p>{t("meta")}</p></div>
+<div><h2>{t("sectors")}</h2>{s_links}</div>
+<div><h2>{t("menu")}</h2><a href="{s.u("vacatures")}">{t("jobs")}</a><a href="{s.u("werkgevers")}">{t("employers")}</a><a href="{s.u("werkzoekenden")}">{t("seekers")}</a><a href="{s.u("over-ons")}">{t("about")}</a></div>
+<div><h2>{t("contact")}</h2><a href="tel:+{PHONE}"><bdi>{PHONE_TXT}</bdi></a><a href="mailto:{MAIL}">{MAIL}</a><span><bdi>Tokyostraat 19-H</bdi><br><bdi>1175 RB Lijnden</bdi></span></div></div>
+<div class="wrap legal"><span>© 2026 Het Werkt MA</span><span>KvK [KVK-NUMMER]</span><span>BTW [BTW-NUMMER]</span><a href="{s.u("privacy")}">{t("privacy")}</a><a href="{s.u("voorwaarden")}">{t("terms")}</a><a href="{s.u("cookies")}">{t("cookies")}</a></div></footer>
+<a class="wa" href="{s.wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">{WA}</a>
+{s.dialog()}
+<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.base}assets/app.js" defer></script></body></html>'''
+
+    def dialog(s):
+        t = s.t
+        return f'''<dialog class="match" aria-labelledby="mt"><canvas aria-hidden="true"></canvas><button class="x" data-close aria-label="{t("close")}">×</button><h2 id="mt">{t("match")}</h2><p>{t("matchp")}</p><p class="mj"></p>
+<form data-msg="{e(t("msgapply"))}"><input type="hidden" name="job" data-label="{t("job")}">{s.field("name", "name")}{s.field("phone", "tel", "tel")}{s.consent()}{s.send()}</form><button class="plain" data-close>{t("keep")}</button></dialog>'''
+
+    # ---------- form pieces
+    def field(s, key, auto="", typ="text", req=True, wide=False, extra=""):
+        opt = "" if req else f' <small>({s.t("optional")})</small>'
+        a = f'name="{key}" data-label="{s.t(key)}" {"required" if req else ""} {f"autocomplete={auto}" if auto else ""} {extra}'
+        inp = f"<textarea rows=4 {a}></textarea>" if typ == "area" else f'<input type="{typ}" {a}>'
+        return f'<label class="{"wide" if wide else ""}"><span>{s.t(key)}{opt}</span>{inp}</label>'
+
+    def select(s, key, opts):
+        return f'<label><span>{s.t(key)}</span><select name="{key}" data-label="{s.t(key)}">' + "".join(f"<option>{o}</option>" for o in opts) + "</select></label>"
+
+    def consent(s): return f'<label class="check wide"><input type="checkbox" required><span>{s.t("consent")} <a href="{s.u("privacy")}">{s.t("readpriv")}</a></span></label>'
+    def send(s): return f'<div class="send wide"><button class="btn" value="wa">{WA}<span>{s.t("viawa")}</span></button><button class="btn ghost" value="mail"><span>{s.t("viamail")}</span></button><p class="ok" role="status" data-ok="{e(s.t("opens"))}"></p></div>'
+
+    # ---------- shared sections
+    def deck(s):
+        t = s.t
+        chips = f'<button aria-pressed="true" data-f="">{t("all")}</button>' + "".join(f'<button aria-pressed="false" data-f="{k}">{s.x(SECTORS[k][3])}</button>' for k in ORDER)
+        tpl = "".join(f'<template data-s="{k}">{crop(k)}</template>' for k in ORDER)
+        return f'''<section class="swipe" id="swipe"><div class="wrap sw"><div class="swt"><h2 class="big">{t("swh")}</h2><p class="lead">{t("swp")}</p><div class="chips" role="group" aria-label="{t("sector")}">{chips}</div><a class="tl" href="{s.u("vacatures")}#lijst">{t("list")} {ARROW}</a></div>
+<div class="swd"><div class="deck" aria-live="polite"><div class="end"><h3>{t("deckend")}</h3><button class="btn" data-again><span>{t("again")}</span></button></div></div>
+<div class="acts"><button class="act no" aria-label="{t("no")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button class="act back" aria-label="{t("undo")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="act yes" aria-label="{t("yes")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg></button></div>{tpl}</div></div></section>'''
+
+    def route(s, steps, head):
+        li = "".join(f'<li><span class="stop"></span><h3>{s.x(a)}</h3><p>{s.x(b)}</p></li>' for a, b in steps)
+        return f'<section class="route"><div class="wrap"><h2 class="big">{head}</h2><div class="road"><div class="done"></div><div class="mini">{svg(world.TRUCK.replace(chr(34) + "truck" + chr(34), chr(34) + "t2" + chr(34)), 440, 0).replace("0 0 440 900", "0 -168 440 168")}</div></div><ol>{li}</ol></div></section>'
+
+    def band(s):
+        names = [s.x(j[2]) for j in JOBS]
+        row = lambda a: "".join(f"<span>{n}</span>" for n in a)
+        return f'<div class="band" aria-hidden="true"><div class="mq"><div>{row(names[:9])}</div><div>{row(names[:9])}</div></div><div class="mq rev"><div>{row(names[9:])}</div><div>{row(names[9:])}</div></div></div>'
+
+    def end(s):
+        t = s.t
+        return f'<section class="end-cta"><div class="wrap"><h2 class="huge">{t("endh")}</h2><p class="lead">{t("endp")}</p><div class="row">{s.btn(s.wa("msgapply"), "WhatsApp", "", WA)}{s.btn("tel:+" + PHONE, t("callus"), "ghost")}</div></div></section>'
+
+    def head(s, h, p, sec, more="", drift=260):
+        _, _, cam, *_ = SECTORS[sec]
+        cam += 230 if sec == "bouw" else 0
+        tt = {"transport": .25, "bouw": .5, "schoonmaak": .75, "beveiliging": 1}[sec]
+        return scene(f'<div class="wrap hero"><h1 class="huge stretch">{h}</h1><p class="lead">{p}</p>{more}</div>', cam, cam + drift, tt, min(1, tt + .06), "short k" + sec)
+
+    # ---------- pages
+    def p_home(s):
+        t = s.t
+        panels = f'<div class="panel intro on"><h1 class="mega stretch"><span>{t("h1a")}</span> <span>{t("h1b")}</span></h1><p class="lead">{t("herop")}</p><div class="row">{s.btn("#swipe", t("wantwork"))}{s.btn(s.u("werkgevers"), t("wantstaff"), "ghost")}</div></div>'
+        for k in ORDER:
+            slug, clock, _, name, h, p, _w = SECTORS[k]
+            n = sum(j[0] == k for j in JOBS)
+            panels += f'<div class="panel"><p class="cl"><time>{clock}</time> {s.x(name)}</p><h2 class="huge">{s.x(h)}</h2><p class="lead">{s.x(p)}</p><div class="row">{s.btn(s.u("sectoren/" + slug), t("nvac").format(n))}</div></div>'
+        stats = "".join(f'<div><dt>{t(k)}</dt><dd data-n="{n}">{n}</dd></div>' for k, n in (("st1", len(JOBS)), ("st2", 4), ("st3", 4), ("st4", 2015)))
+        hello = "".join(f'<span lang="{l}">{w}</span>' for l, w in (("nl", "Welkom"), ("en", "Welcome"), ("pt", "Bem-vindo"), ("ar", "أهلًا")))
+        b = f'<section class="drive">{scene(panels + f"""<div class="hint" aria-hidden="true">{t("ride")}</div><ol class="dial" aria-hidden="true"><li>05:00</li><li>05:30</li><li>10:00</li><li>18:00</li><li>23:00</li></ol>""", 0, 0, 0, 1, "long")}</section>'
+        b += s.deck() + s.band()
+        b += f'<section class="emp"><div class="wrap two"><div><h2 class="big">{t("emph")}</h2><p class="lead">{t("empp")}</p>{s.btn(s.u("werkgevers"), t("request"))}</div><dl class="stats">{stats}</dl></div></section>'
+        b += s.route(STEPS, t("routeh"))
+        b += f'<section class="tongues"><div class="wrap"><div class="hello" aria-hidden="true">{hello}</div><h2 class="big">{t("langh")}</h2><p class="lead">{t("langp")}</p></div></section>'
+        return s.page("", "", b + s.end(), "home")
+
+    def p_jobs(s):
+        t = s.t
+        rows = "".join(f'<li data-s="{j[0]}" data-q="{e((s.x(j[2]) + " " + s.x(SECTORS[j[0]][3]) + " " + s.x(LOC[j[1]]) + " " + s.x(j[3])).lower())}"><h3>{s.x(j[2])}</h3><p>{s.x(j[3])}</p><span class="meta">{s.x(LOC[j[1]])}<br>{t("contract")}</span><button class="btn sm" data-job="{e(s.x(j[2]))}"><span>{t("apply")}</span>{ARROW}</button></li>' for j in JOBS)
+        opts = f'<option value="">{t("all")}</option>' + "".join(f'<option value="{k}">{s.x(SECTORS[k][3])}</option>' for k in ORDER)
+        lst = f'<section class="jobs" id="lijst"><div class="wrap"><h2 class="big">{t("alljobs")}</h2><div class="filter"><label><span>{t("search")}</span><input type="search" id="q"></label><label><span>{t("sector")}</span><select id="fs">{opts}</select></label></div><p class="count" role="status"><b>{len(JOBS)}</b> {t("found")}</p><ul>{rows}</ul><p class="none" hidden>{t("none")}</p></div></section>'
+        return s.page("vacatures", t("jobs"), s.head(t("vach"), t("vacp"), "transport") + s.deck() + lst + s.end())
+
+    def p_emp(s):
+        t = s.t
+        sv = "".join(f'<li><h3>{s.x(a)}</h3><p>{s.x(b)}</p></li>' for a, b in SERVICES)
+        z = "".join(f'<div><h3>{s.x(a)}</h3><p>{s.x(b)}</p></div>' for a, b in ZZP)
+        form = f'<section class="ask" id="aanvraag"><div class="wrap two"><div><h2 class="big">{t("formh")}</h2><p class="lead">{t("formp")}</p><output class="crew" aria-hidden="true"></output></div><form data-msg="{e(t("msgstaff"))}">{s.field("company", "organization")}{s.field("person", "name")}{s.field("phone", "tel", "tel")}{s.select("sector", [s.x(SECTORS[k][3]) for k in ORDER])}<label class="wide"><span>{t("howmany")}: <b class="hm">5</b></span><input type="range" min="1" max="50" value="5" name="n" data-label="{t("howmany")}"></label>{s.field("start", "", "date", False)}{s.field("where", "", "text", False)}{s.field("message", "", "area", False, True)}{s.consent()}{s.send()}</form></div></section>'
+        b = s.head(t("eh"), t("ep"), "bouw", f'<div class="row">{s.btn("#aanvraag", t("request"))}</div>')
+        b += f'<section class="serv"><div class="wrap"><h2 class="big">{t("servh")}</h2><ul>{sv}</ul></div></section>' + form
+        b += s.route(ESTEPS, t("howh")) + f'<section class="zzp"><div class="wrap"><h2 class="big">{t("zzph")}</h2><div class="vs">{z}</div><a class="tl" href="https://www.abu.nl/cao" target="_blank" rel="noopener">{t("caolink")} {ARROW}</a></div></section>'
+        return s.page("werkgevers", t("employers"), b)
+
+    def p_seek(s):
+        t = s.t
+        pk = "".join(f'<li><h3>{s.x(a)}</h3><p>{s.x(b)}</p></li>' for a, b in PERKS)
+        form = f'<section class="ask" id="aanmelden"><div class="wrap two"><div><h2 class="big">{t("signup")}</h2><p class="lead">{t("cvnote")}</p></div><form data-msg="{e(t("msgapply"))}">{s.field("name", "name")}{s.field("phone", "tel", "tel")}{s.field("email", "email", "email", False)}{s.select("job", [s.x(j[2]) for j in sorted(JOBS, key=lambda j: ORDER.index(j[0]))])}{s.field("message", "", "area", False, True)}{s.consent()}{s.send()}</form></div></section>'
+        b = s.head(t("wh"), t("wp"), "schoonmaak", f'<div class="row">{s.btn("#aanmelden", t("signup"))}{s.btn(s.u("vacatures"), t("viewjobs"), "ghost")}</div>')
+        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("whatyou")}</h2><ul class="lines">{pk}</ul></div></section>' + s.route(STEPS, t("routeh")) + form
+        return s.page("werkzoekenden", t("seekers"), b)
+
+    def p_about(s):
+        t = s.t
+        v = "".join(f'<li><h3>{s.x(a)}</h3><p>{s.x(b)}</p></li>' for a, b in VALUES)
+        b = s.head(t("ah"), t("ap"), "transport") + f'<section class="story"><div class="wrap"><p class="say">{t("a1")}</p><p class="say">{t("a2")}</p></div></section>'
+        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("valh")}</h2><ul class="lines">{v}</ul></div></section><section class="sna"><div class="wrap two"><div class="seal"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="ring" pathLength="100" d="M100 12a88 88 0 1 1-.1 0"/><path class="tick" pathLength="100" d="M62 104l27 27 50-58"/></svg></div><div><h2 class="big">{t("snah")}</h2><p class="lead">{t("snap")}</p></div></div></section>'
+        return s.page("over-ons", t("about"), b + s.end())
+
+    def p_contact(s):
+        t = s.t
+        d = t("days").split("|")
+        b = s.head(t("ch"), t("cp"), "beveiliging", f'<div class="row">{s.btn(s.wa(), "WhatsApp", "", WA)}{s.btn("tel:+" + PHONE, f"<bdi>{PHONE_TXT}</bdi>", "ghost", "")}</div>')
+        b += f'<section class="ask"><div class="wrap two"><div class="info"><p class="now"></p><h2>{t("openh")}</h2><table><tr><th>{d[0]}</th><td><bdi>08:00 – 18:00</bdi></td></tr><tr><th>{d[1]}</th><td><bdi>09:00 – 13:00</bdi></td></tr><tr><th>{d[2]}</th><td>{d[3]}</td></tr></table><h2>{t("address")}</h2><p><bdi>Tokyostraat 19-H</bdi><br><bdi>1175 RB Lijnden</bdi></p><a class="tl" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Tokyostraat+19-H+1175+RB+Lijnden">{t("maps")} {ARROW}</a><h2>{t("email")}</h2><p><a href="mailto:{MAIL}">{MAIL}</a></p></div><form data-msg="{e(t("msgq"))}">{s.field("name", "name")}{s.field("phone", "tel", "tel")}{s.field("message", "", "area", True, True)}{s.consent()}{s.send()}</form></div></section>'
+        return s.page("contact", t("contact"), b)
+
+    def p_sector(s, k):
+        t = s.t
+        slug, clock, _, name, h, p, why = SECTORS[k]
+        w = "".join(f"<li><h3>{s.x(a)}</h3></li>" for a in why)
+        rows = "".join(f'<li><h3>{s.x(j[2])}</h3><p>{s.x(j[3])}</p><span class="meta">{s.x(LOC[j[1]])}<br>{t("contract")}</span><button class="btn sm" data-job="{e(s.x(j[2]))}"><span>{t("apply")}</span>{ARROW}</button></li>' for j in JOBS if j[0] == k)
+        oth = "".join(f'<a class="pic sk-{o}" href="{s.u("sectoren/" + SECTORS[o][0])}">{crop(o)}<span><time>{SECTORS[o][1]}</time>{s.x(SECTORS[o][3])}</span></a>' for o in ORDER if o != k)
+        b = s.head(s.x(name), s.x(p), k, f'<div class="row">{s.btn("#lijst", t("viewjobs"))}{s.btn(s.u("werkgevers") + "#aanvraag", t("request"), "ghost")}</div>')
+        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("why")}</h2><ul class="lines solo">{w}</ul></div></section><section class="jobs" id="lijst"><div class="wrap"><h2 class="big">{t("roles")}</h2><ul>{rows}</ul></div></section><section class="others"><div class="wrap"><h2 class="big">{t("other")}</h2><div class="pics">{oth}</div></div></section>'
+        return s.page("sectoren/" + slug, s.x(name), b)
+
+    def p_sectors(s):
+        pics = "".join(f'<a class="pic sk-{o}" href="{s.u("sectoren/" + SECTORS[o][0])}">{crop(o)}<span><time>{SECTORS[o][1]}</time>{s.x(SECTORS[o][3])}</span></a>' for o in ORDER)
+        return s.page("sectoren", s.t("sectors"), s.head(s.t("sectors"), s.t("herop"), "bouw") + f'<section class="others"><div class="wrap"><div class="pics four">{pics}</div></div></section>' + s.end())
+
+    def p_legal(s, slug, key):
+        body = "".join(f"<h2>{s.x(a)}</h2><p>{s.x(b)}</p>" for a, b in LEGAL[slug])
+        return s.page(slug, s.t(key), f'<section class="doc"><div class="wrap"><h1 class="huge">{s.t(key)}</h1><p class="draft">{s.t("draft")}</p>{body}</div></section>', "plain-top")
+
+    def p_404(s):
+        return s.page("404", s.t("nf"), s.head(s.t("nf"), s.t("nfp"), "beveiliging", f'<div class="row">{s.btn(s.u(), s.t("backhome"))}</div>'))
+
+    def build(s):
+        pages = {"": s.p_home, "vacatures": s.p_jobs, "werkgevers": s.p_emp, "werkzoekenden": s.p_seek, "over-ons": s.p_about, "contact": s.p_contact, "sectoren": s.p_sectors,
+                 "privacy": lambda: s.p_legal("privacy", "privacy"), "voorwaarden": lambda: s.p_legal("voorwaarden", "terms"), "cookies": lambda: s.p_legal("cookies", "cookies")}
+        for k in ORDER: pages["sectoren/" + SECTORS[k][0]] = lambda k=k: s.p_sector(k)
+        for slug, fn in pages.items():
+            s.base = "../" * (1 + len([q for q in slug.split("/") if q]))
+            d = OUT / s.l / slug
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "index.html").write_text(fn(), encoding="utf-8")
+        return list(pages)
+
+
+for l in LANGS: shutil.rmtree(OUT / l, ignore_errors=True)
+for l in LANGS: slugs = Site(l).build()
+for f in ("style.css", "app.js"): shutil.copy(ROOT / "src" / f, OUT / "assets" / f)
+(OUT / "assets/icon.svg").write_text(MARK.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace("var(--accent)", "#FF7A1A").replace("var(--on)", "#0B1626"))
+(OUT / "index.html").write_text('<!doctype html><html lang="nl"><meta charset="utf-8"><title>Het Werkt MA</title><meta name="robots" content="noindex"><script>var l=(navigator.language||"nl").slice(0,2);location.replace((["en","pt","ar"].indexOf(l)<0?"nl":l)+"/"+location.search)</script><meta http-equiv="refresh" content="1;url=nl/"><a href="nl/">Het Werkt MA</a></html>')
+n = Site("nl"); n.base = "/hetwerktma.nl/" if PREVIEW else "/"
+(OUT / "404.html").write_text(n.p_404())
+(OUT / ".nojekyll").write_text("")
+(OUT / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://www.hetwerktma.nl/sitemap.xml\n")
+(OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>https://www.hetwerktma.nl/{l}/{q + '/' if q else ''}</loc></url>" for l in LANGS for q in slugs) + "</urlset>")
+print(len(slugs) * len(LANGS), "pages built")
