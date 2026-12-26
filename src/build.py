@@ -1,6 +1,7 @@
 """Builds the whole website into docs/.  Run:  python3 src/build.py"""
 import json
 import pathlib
+import re
 import shutil
 from html import escape as e
 
@@ -31,6 +32,13 @@ def scene(inner, start, end, t0, t1, cls=""):
 <div class="tint"></div><div class="moon"></div>
 <div class="land"><div class="lay mid lights">{svg('<g id="l">' + world.LIGHTS + '</g>')}</div><div class="truck">{svg(world.TRUCK, 440, 0, 'style="overflow:visible"').replace("0 0 440 900", "0 -168 440 168")}</div><div class="truck lights">{svg('<path d="M412 -50L760 -96V6L412 -40Z" fill="url(#beam)"/><circle cx="410" cy="-49" r="9" fill="#FFF6D8"/><rect x="-2" y="-60" width="7" height="16" fill="#FF4A3D"/>', 440, 0, 'style="overflow:visible"').replace("0 0 440 900", "0 -168 440 168")}</div></div>
 {inner}</div></div>'''
+
+
+def fluid(css):
+    """px to rem (not in media queries), so the whole design grows on very big screens."""
+    parts = re.split(r"(@media[^{]*\{)", css)
+    f = lambda m: m[0] if abs(float(m[1])) < 4 else f"{float(m[1]) / 16:.5g}rem"
+    return "".join(q if q.startswith("@media") else re.sub(r"(?<![\w#.])(-?\d*\.?\d+)px", f, q) for q in parts)
 
 
 def crop(sector, h=460, w=640):
@@ -74,7 +82,7 @@ class Site:
 <title>{ttl}</title><meta name="description" content="{e(t("meta"))}">{'<meta name="robots" content="noindex">' if PREVIEW else ""}
 <meta property="og:title" content="{e(ttl)}"><meta property="og:description" content="{e(t("meta"))}"><meta name="theme-color" content="#0B1626">{alts}
 <link rel="icon" href="{s.ab}assets/icon.svg"><link rel="preload" href="{s.ab}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{s.ab}assets/style.css?v=5">{f"<link rel=stylesheet href={s.ab}assets/foto.css?v=5><link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
+<link rel="stylesheet" href="{s.ab}assets/style.css?v=6">{f"<link rel=stylesheet href={s.ab}assets/foto.css?v=6><link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
 <body class="{cls}"><a class="skip" href="#main">{t("skip")}</a>
 <header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}<b>Het Werkt MA</b></a>
 <nav class="nav" aria-label="{t("menu")}">{nav}</nav>
@@ -90,7 +98,7 @@ class Site:
 <div class="wrap legal"><span>© 2026 Het Werkt MA</span><span>KvK [KVK-NUMMER]</span><span>BTW [BTW-NUMMER]</span><a href="{s.u("privacy")}">{t("privacy")}</a><a href="{s.u("voorwaarden")}">{t("terms")}</a><a href="{s.u("cookies")}">{t("cookies")}</a></div></footer>
 <a class="wa" href="{s.wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">{WA}</a>
 {s.dialog()}
-<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=5" defer></script>{f"<script src={s.ab}assets/foto.js?v=5 defer></script>" if s.foto else ""}</body></html>'''
+<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=6" defer></script>{f"<script src={s.ab}assets/foto.js?v=6 defer></script>" if s.foto else ""}</body></html>'''
 
     def dialog(s):
         t = s.t
@@ -237,7 +245,8 @@ def main():
     from foto import Foto
     shutil.rmtree(OUT / "foto", ignore_errors=True)
     for l in LANGS: Foto(l).build()
-    for f in ("style.css", "app.js", "foto.css", "foto.js"): shutil.copy(ROOT / "src" / f, OUT / "assets" / f)
+    for f in ("app.js", "foto.js"): shutil.copy(ROOT / "src" / f, OUT / "assets" / f)
+    for f in ("style.css", "foto.css"): (OUT / "assets" / f).write_text(fluid((ROOT / "src" / f).read_text()))
     (OUT / "assets/icon.svg").write_text(MARK.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace("var(--accent)", "#FF7A1A").replace("var(--on)", "#0B1626"))
     (OUT / "index.html").write_text('<!doctype html><html lang="nl"><meta charset="utf-8"><title>Het Werkt MA</title><meta name="robots" content="noindex"><script>var l=(navigator.language||"nl").slice(0,2);location.replace((["en","pt","ar"].indexOf(l)<0?"nl":l)+"/"+location.search)</script><meta http-equiv="refresh" content="1;url=nl/"><a href="nl/">Het Werkt MA</a></html>')
     (OUT / "foto/index.html").write_text((OUT / "index.html").read_text())

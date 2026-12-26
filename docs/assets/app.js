@@ -40,18 +40,22 @@
     const wide = s.W > s.H, focus = wide ? (s.long ? .68 : .74) : .5, view = s.W / s.k, x = cam - focus * view;
     s.mids.forEach(m => m.style.transform = `translate3d(${-(x + 600) * s.k}px,0,0)`);
     s.far.style.transform = `translate3d(${-(x * .3 + 600 + 200) * s.k}px,0,0)`;
-    const tx = (wide ? .4 : .5) * s.W - 215 * s.k + (s.long ? 0 : roll * s.W * .25 + inn);
+    const tx = (wide ? (s.long && s.H < 520 ? .74 : .4) : .5) * s.W - 215 * s.k + (s.long ? 0 : roll * s.W * .25 + inn);
     s.trucks.forEach(m => m.style.transform = `translate3d(${tx}px,0,0)`);
     const turn = (cam + (s.long ? 0 : roll * 900 + inn / (s.k || 1))) / 20 * 57.3; s.wheels.forEach(w => w.setAttribute('transform', `rotate(${turn % 360})`));
     /* sky: 0 dawn, .25 early morning, .5 day, .75 dusk, 1 night */
     const day = ease(clamp((t - .2) / .22)), dusk = ease(clamp((t - .56) / .17)), night = ease(clamp((t - .8) / .17));
-    s.sky[1].style.opacity = day; s.sky[2].style.opacity = dusk; s.sky[3].style.opacity = night;
+    const lay = (e, o, under = 0) => { o = Math.round(o * 200) / 200; const v = o > 0 && under < 1; if (e.o !== o) e.style.opacity = e.o = o; if (e.v !== v) { e.v = v; e.style.visibility = v ? '' : 'hidden'; } };
+    lay(s.sky[0], 1, day); lay(s.sky[1], day, dusk); lay(s.sky[2], dusk, night); lay(s.sky[3], night);
     const a = clamp((t + .02) / .84), sx = (wide && !s.long ? .88 : mix(.52, .97, a)) * s.W, sy = s.H * (wide ? .74 - Math.sin(a * Math.PI) * .6 : .62 - Math.sin(a * Math.PI) * .2);
-    s.sun.style.transform = `translate3d(${sx - 60}px,${sy}px,0)`; s.sun.style.opacity = 1 - night;
-    s.moon.style.transform = `translate3d(${s.W * (wide ? .86 : .8)}px,${mix(s.H * .6, s.H * (wide ? .13 : .39), night)}px,0)`; s.moon.style.opacity = night;
+    s.sun.style.transform = `translate3d(${sx - 60}px,${sy}px,0)`; lay(s.sun, 1 - night);
+    s.moon.style.transform = `translate3d(${s.W * (wide ? .86 : .8)}px,${mix(s.H * .6, s.H * (wide ? .13 : .39), night)}px,0)`; lay(s.moon, night);
     const dark = Math.max((1 - ease(clamp(t / .4))) * .36, dusk * .26, night * .56);
-    s.tint.style.opacity = dark; s.lights.forEach(l => l.style.opacity = clamp((dark - .12) * 4.5)); const br = Math.round((1 - dark * .85) * 50) / 50; if (br !== s.br) { s.br = br; s.body.style.filter = br < 1 ? `brightness(${br})` : ''; }
+    lay(s.tint, dark); s.lights.forEach(l => lay(l, clamp((dark - .12) * 4.5))); const br = Math.round((1 - dark * .85) * 12) / 12; if (br !== s.br) { s.br = br; s.body.style.filter = br < 1 ? `brightness(${br})` : ''; }
   }
+
+  /* drawings outside the screen are paused */
+  if ('IntersectionObserver' in window) { const zz = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('zz', !e.isIntersecting)), { rootMargin: '120px' }); $$(':is(.land,.ground,.road,.tk) :is(.spin,.swing,.dig,.cradle,.fork,.beam,.blink,.bob,.fk,.dg,.bm),.mq,.hello span').forEach(e => zz.observe(e)); }
 
   /* ---- phone: truck seen from above, driving down the road ---- */
   const map = $('.map'), tk = $('.tk');

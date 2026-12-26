@@ -20,13 +20,19 @@ PAGE = {"vacatures": "stock", "werkgevers": "crew", "werkzoekenden": "clean", "o
 class Foto(B.Site):
     foto = True
 
-    def src(s, n, w):
-        f = PH[n][0]
-        return f"{s.ab}assets/{f}" if "." in f else f"https://images.unsplash.com/photo-{f}?auto=format&amp;fit=max&amp;q=72&amp;w={w}"
+    def src(s, n, w, r=0):
+        """w = width, r = shape (width / height) for a picture cut for upright screens."""
+        f, (x, y) = PH[n][0], PH[n][1].replace("%", "").split()
+        if "." in f: return f"{s.ab}assets/{f}"
+        fit = f"fit=crop&amp;crop=focalpoint&amp;fp-x={int(x) / 100 * (1 - r / 1.5) + r / 3:.2f}&amp;fp-y={int(y) / 100}&amp;h={round(w / r)}&amp;q=62" if r else "fit=max&amp;q=72"
+        return f"https://images.unsplash.com/photo-{f}?auto=format&amp;{fit}&amp;w={w}"
 
     def img(s, n, alt="", sizes="100vw", eager=False):
-        ss = ", ".join(f"{s.src(n, w)} {w}w" for w in (640, 1080, 1600, 2200))
-        return f'<img src="{s.src(n, 1080)}" srcset="{ss}" sizes="{sizes}" alt="{alt}" style="object-position:{PH[n][1]}" {"fetchpriority=high" if eager else "loading=lazy"} decoding="async">'
+        full = sizes == "100vw"
+        ss = lambda ws, r=0: ", ".join(f"{s.src(n, w, r)} {w}w" for w in ws)
+        up = f'<source media="(max-aspect-ratio:2/3)" srcset="{ss((540, 828, 1080), .5)}" sizes="100vw"><source media="(max-aspect-ratio:1/1)" srcset="{ss((900, 1400, 1800), .8)}" sizes="100vw">' if full else ""
+        i = f'<img {"class=full " if full else ""}src="{s.src(n, 1080)}" srcset="{ss((640, 1080, 1600, 2200) + ((3000,) if full else ()))}" sizes="{sizes}" alt="{alt}" style="--op:{PH[n][1]}" {"fetchpriority=high" if eager else "loading=lazy"} decoding="async">'
+        return f"<picture>{up}{i}</picture>"
 
     def crop(s, k): return s.img(SEC[k][0], "", "(max-width:900px) 92vw, 460px")
 
@@ -41,16 +47,21 @@ class Foto(B.Site):
     def end(s):
         return super().end().replace('<section class="end-cta">', f'<section class="end-cta"><div class="ebg">{s.img("night")}</div>')
 
+    def route(s, steps, head):
+        li = "".join(f'<li><span class="stop"></span><h3>{s.x(a)}</h3><p>{s.x(b)}</p></li>' for a, b in steps)
+        return f'<section class="route"><div class="wrap rt"><div class="rtp"><div class="shot">{s.img("office", "", "(max-width:900px) 92vw, 44vw")}</div></div><div><h2 class="big">{head}</h2><div class="road"></div><ol>{li}</ol></div></div></section>'
+
     def p_home(s):
         t = s.t
         fr = f'<article class="fr on"><div class="fi">{s.img("dawn", "", "100vw", True)}</div><div class="ft"><h1 class="mega"><span>{t("h1a")}</span> <span>{t("h1b")}</span></h1><p class="lead">{t("herop")}</p><div class="row">{s.btn("#swipe", t("wantwork"))}{s.btn(s.u("werkgevers"), t("wantstaff"), "ghost")}</div></div></article>'
         for k in B.ORDER:
             slug, clock, _, name, h, p, _w = SECTORS[k]
             fr += f'<article class="fr"><div class="fi">{s.img(SEC[k][0])}</div><div class="ft"><p class="cl"><time>{clock}</time>{s.x(name)}</p><h2 class="mega">{s.x(h)}</h2><p class="lead">{s.x(p)}</p><div class="row">{s.btn(s.u("sectoren/" + slug), t("nvac").format(sum(j[0] == k for j in JOBS)))}</div></div></article>'
-        b = f'<section class="film"><div class="fst">{fr}<div class="clk" aria-hidden="true"><b>05</b><i>:</i><b>00</b></div><div class="bar" aria-hidden="true"><i></i></div></div></section>'
+        rail = "".join(f'<li><button data-go="{n}"><span>{nm}</span><time>{c}</time></button></li>' for n, (c, nm) in enumerate([("05:00", "Het Werkt MA")] + [(SECTORS[k][1], s.x(SECTORS[k][3])) for k in B.ORDER]))
+        b = f'<section class="film"><div class="fst">{fr}<div class="clk" aria-hidden="true"><b>05</b><i>:</i><b>00</b></div><div class="bar" aria-hidden="true"><i></i></div><ol class="rail">{rail}</ol></div></section>'
         stats = "".join(f'<div><dt>{t(k)}</dt><dd data-n="{n}">{n}</dd></div>' for k, n in (("st1", len(JOBS)), ("st2", 4), ("st3", 4), ("st4", 2015)))
         b += s.deck()
-        b += f'<section class="emp"><div class="wrap two"><div class="shot">{s.img("crew", "", "(max-width:900px) 92vw, 50vw")}</div><div><h2 class="big">{t("emph")}</h2><p class="lead">{t("empp")}</p>{s.btn(s.u("werkgevers"), t("request"))}</div></div><div class="wrap"><dl class="stats">{stats}</dl></div></section>'
+        b += f'<section class="grow"><div class="gst"><div class="gbox"><div class="gim">{s.img("crew")}</div><div class="gsh"></div></div><div class="wrap gtx"><h2 class="huge">{t("emph")}</h2><p class="lead">{t("empp")}</p><div class="row">{s.btn(s.u("werkgevers"), t("request"))}</div></div></div></section><section class="nums"><div class="wrap"><dl class="stats">{stats}</dl></div></section>'
         b += s.route(STEPS, t("routeh"))
         hello = "".join(f'<span lang="{l}">{w}</span>' for l, w in (("nl", "Welkom"), ("en", "Welcome"), ("pt", "Bem-vindo"), ("ar", "أهلًا")))
         b += f'<section class="tongues"><div class="wrap"><div class="hello" aria-hidden="true">{hello}</div><h2 class="big">{t("langh")}</h2><p class="lead">{t("langp")}</p></div></section>'
