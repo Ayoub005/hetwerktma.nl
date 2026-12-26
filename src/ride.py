@@ -2,6 +2,8 @@
 Phone screen = x 0..390. Drawn from x=-300 to 690 so tablets are filled too. Height = H."""
 import math
 import random
+
+from world import tone
 random.seed(11)
 H = 4060
 
@@ -17,7 +19,7 @@ def shadow(x, y, w, h, d=14): return p(f"M{x} {y}h{w}l{d} {d}v{h}h{-w}l{-d} {-d}
 
 
 def tree(x, y, q, f="#3C7F58"): return c(x + 6, y + 7, q, "#0B1626", 'opacity=".25"') + c(x, y, q, f) + c(x - q * .25, y - q * .25, q * .58, "#529A6E")
-def man(x, y, hat="#FFC233", vest="#FF7A1A"): return f'<ellipse cx="{x + 3}" cy="{y + 4}" rx="11" ry="7" fill="#0B1626" opacity=".3"/><ellipse cx="{x}" cy="{y}" rx="11" ry="6.5" fill="{vest}"/>' + c(x, y, 5.5, hat)
+def man(*a, **k): return ''
 
 
 def car(x, y, f, a=0): return f'<g transform="translate({x} {y}) rotate({a})"><rect x="-11" y="-22" width="22" height="44" rx="7" fill="{f}"/><rect x="-8" y="-11" width="16" height="9" rx="2" fill="#1F3447"/><rect x="-8" y="8" width="16" height="7" rx="2" fill="#1F3447"/></g>'
@@ -33,11 +35,7 @@ for i, col in enumerate(["#E3344A", "#FFC233", "#FF7FA8", "#8B4FC0", "#FF7A1A", 
     a(r(x, 70, 26, 300, "#4F8B46")); a(ln(f"M{x + 7} 74V368M{x + 19} 74V368", col, 9, 'stroke-dasharray="5 3"'))
 a(r(-300, 392, 990, 30, "#6DB7D8")); a(ln("M-300 400H690M-300 414H690", "#A9DAEC", 2, 'stroke-dasharray="26 34"'))
 a(r(cx(407) - 62, 386, 124, 42, "#B98A5E"))
-for x, y in [(300, 96), (352, 150), (306, 208), (40, 500), (84, 556), (30, 610)]:
-    a(f'<g transform="translate({x} {y}) rotate({(x * 7) % 90 - 45})"><ellipse rx="17" ry="9" fill="#fff"/><ellipse cx="4" rx="7" ry="6" fill="#26313F"/><circle cx="20" r="6" fill="#26313F"/></g>')
-sail = "".join(f'<g transform="rotate({k})"><rect x="-3" y="-58" width="6" height="58" fill="#7A4B35"/><rect x="3" y="-56" width="13" height="42" fill="#F6F0E4"/></g>' for k in (0, 90, 180, 270))
-t(c(332, 582, 36, "#0B1626", 'opacity=".28"') + c(322, 572, 34, "#7A4B35") + c(322, 572, 22, "#2F3B47") + f'<g transform="translate(322 572)"><g class="spin">{sail}</g></g>')
-a(shadow(-10, 446, 74, 40)); a(r(-10, 446, 74, 40, "#C6553C") + r(-10, 464, 74, 4, "#8E3826"))
+for x, y, q in [(318, 560, 22), (356, 600, 26), (300, 612, 18), (30, 480, 24), (70, 530, 18), (344, 110, 20)]: t(tree(x, y, q))
 # ---- transport: distribution centre
 a(r(-300, 800, 990, 620, "#AEB8C2"))
 a(shadow(212, 850, 420, 400, 20)); a(r(212, 850, 420, 400, "#EEF2F5")); a(r(212, 850, 12, 400, "#FF7A1A", 'class="brand"'))
@@ -47,7 +45,7 @@ for i, y in enumerate((872, 936, 1000, 1064, 1128, 1192)):
     a(r(206, y, 8, 44, "#26313F"))
     if i in (1, 4): a(shadow(166, y + 3, 44, 36, 6) + r(166, y + 3, 44, 36, "#fff") + r(166, y + 3, 44, 8, "#FF7A1A", 'class="brand"'))
 for x, y in [(176, 1010), (176, 1036), (190, 1290), (222, 1290), (254, 1290), (222, 1318)]: a(r(x, y, 22, 18, "#D9A76B") + ln(f"M{x} {y + 9}h22", "#A87440", 2))
-t('<g class="fk"><rect x="300" y="1296" width="40" height="24" rx="5" fill="#FFC233"/><rect x="340" y="1299" width="20" height="4" fill="#26313F"/><rect x="340" y="1313" width="20" height="4" fill="#26313F"/><circle cx="316" cy="1308" r="7" fill="#fff"/><rect x="345" y="1298" width="20" height="20" fill="#D9A76B"/></g>'); t(man(192, 1076)); t(man(36, 1180, "#fff"))
+t('<g class="fk"><rect x="300" y="1296" width="40" height="24" rx="5" fill="#FFC233"/><rect x="340" y="1299" width="20" height="4" fill="#26313F"/><rect x="340" y="1313" width="20" height="4" fill="#26313F"/><rect x="345" y="1298" width="20" height="20" fill="#D9A76B"/></g>'); t(man(192, 1076)); t(man(36, 1180, "#fff"))
 for k, y in enumerate(range(860, 1330, 58)): a(car(10, y, ["#C94F5A", "#fff", "#2BA8A0", "#33465C"][k % 4], 90)) if k % 3 else None
 # ---- construction site
 a(r(-300, 1420, 990, 860, "#C9AE86"))
@@ -65,7 +63,7 @@ t(f'<g transform="translate(12 1946)"><g id="jib"><g opacity=".22" transform="tr
 # ---- city: office roof, canal, floor cleaning
 a(r(-300, 2280, 990, 880, "#B9C0C8"))
 a(r(332, 2280, 62, 880, "#4C93B5")); a(ln("M346 2280V3160M376 2280V3160", "#8CC3DA", 2, 'stroke-dasharray="24 40"')); a(r(326, 2280, 6, 880, "#EEF2F5")); a(r(394, 2280, 6, 880, "#EEF2F5"))
-t('<g id="boat"><path d="M349 0q14 -26 28 0v52q-14 10 -28 0z" fill="#7A4B35"/><rect x="353" y="6" width="20" height="38" rx="4" fill="#F6F0E4"/><circle cx="363" cy="36" r="5" fill="#C98B62"/></g>')
+t('<g id="boat"><path d="M349 0q14 -26 28 0v52q-14 10 -28 0z" fill="#7A4B35"/><rect x="353" y="6" width="20" height="38" rx="4" fill="#F6F0E4"/></g>')
 for i, y in enumerate(range(2300, 3150, 62)): a(shadow(406, y, 90, 56, 8) + r(406, y, 90, 56, ["#A9442E", "#33465C", "#7A4B35", "#8E3826"][i % 4]) + r(449, y, 3, 56, "#ffffff55"))
 a(shadow(184, 2640, 128, 330, 16)); a(r(184, 2640, 128, 330, "#22415E")); a(r(192, 2648, 112, 314, "#2F567A"))
 for y in range(2660, 2800, 34):
@@ -73,7 +71,7 @@ for y in range(2660, 2800, 34):
 a(r(204, 2820, 88, 78, "#BFE0EF") + ln("M204 2846h88M204 2872h88M233 2820v78M262 2820v78", "#fff", 3)); a(r(206, 2914, 34, 34, "#8A96A3") + c(223, 2931, 12, "#59687A")); a(r(252, 2914, 34, 34, "#8A96A3") + c(269, 2931, 12, "#59687A"))
 t(r(166, 2730, 20, 70, "#FFC233") + ln("M186 2738h14M186 2792h14", "#26313F", 4) + man(175, 2748, "#fff") + man(175, 2780, "#fff", "#2BA8A0"))
 a(r(176, 3010, 146, 104, "#8D97A1")); a('<rect id="clean" x="180" y="3014" width="138" height="96" fill="#EEF7FB"/>')
-t('<g id="bot"><rect x="180" y="-14" width="138" height="8" rx="4" fill="#2BA8A0"/><rect x="226" y="-40" width="46" height="34" rx="9" fill="#2BA8A0"/><ellipse cx="249" cy="-46" rx="12" ry="7" fill="#FF7A1A"/><circle cx="249" cy="-46" r="6" fill="#C98B62"/></g>')
+t('<g id="bot"><rect x="180" y="-14" width="138" height="8" rx="4" fill="#2BA8A0"/><rect x="226" y="-40" width="46" height="34" rx="9" fill="#2BA8A0"/></g>')
 for x, y, q in [(26, 2330, 20), (-14, 2380, 24), (300, 2590, 15), (22, 3080, 20), (-10, 3130, 22), (30, 1470, 15), (-60, 1500, 20)]: t(tree(x, y, q))
 # ---- airport
 a(r(-300, 3160, 990, 900, "#8D99A5")); a(r(-300, 3160, 990, 60, "#5E9060"))
@@ -84,7 +82,7 @@ plane = '<path d="M0 -92q13 12 13 40V50q0 22 -13 40q-13 -18 -13 -40V-52q0 -28 13
 t(f'<g transform="translate(120 3560) rotate(-62) scale(.92)"><g transform="translate(12 -10)" opacity=".28" style="filter:brightness(0)">{plane}</g>{plane}</g>')
 t(ln("M-300 3292H690", "#D5DEE8", 3) + "".join(c(x, 3292, 4, "#59687A") for x in range(-290, 690, 45)))
 a(shadow(346, 3420, 74, 74, 30) + c(383, 3457, 38, "#E1E7EC") + c(383, 3457, 25, "#2E5876") + c(383, 3457, 12, "#E1E7EC")); l(c(383, 3457, 25, "#FFD98A") + c(383, 3457, 12, "#C9B27B") + c(383, 3457, 5, "#FF4A3D", 'class="blink"'))
-t(man(150, 3706, "#0B1420", "#16263B")); t('<ellipse cx="172" cy="3724" rx="5" ry="11" fill="#3B2A20"/><circle cx="172" cy="3711" r="5" fill="#3B2A20"/>')
+t(man(150, 3706, "#0B1420", "#16263B")); t(car(150, 3712, '#16263B'))
 l('<g transform="translate(150 3700)"><g class="bm"><path d="M-5 0L-74 -190Q0 -226 74 -190L5 0Z" fill="url(#rb)"/></g></g>')
 for x in range(-290, 690, 40): l(c(x, 3796, 4, "#7FD1FF") + c(x, 3894, 4, "#7FD1FF"))
 
@@ -100,8 +98,9 @@ l(r(204, 2820, 88, 78, "#FFE0A0", 'opacity=".9"'))
 
 DEFS = '<defs><radialGradient id="pool"><stop offset="0" stop-color="#FFE9B8" stop-opacity=".8"/><stop offset="1" stop-color="#FFE9B8" stop-opacity="0"/></radialGradient><radialGradient id="rb" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#FFF6D8" stop-opacity=".95"/><stop offset="1" stop-color="#FFF6D8" stop-opacity="0"/></radialGradient></defs>'
 VB = f'viewBox="-300 0 990 {H}" aria-hidden="true"'
-BASE = f'<svg {VB}>{DEFS}{"".join(g)}{road}{"".join(top)}</svg>'
+STEEL = ("#070E1A", "#33475C", "#8698A9")
+BASE = f'<svg {VB}>{DEFS}{tone("".join(g), *STEEL)}{tone(road, "#050A14", "#26364A", "#B9C6D2")}{tone("".join(top), *STEEL)}</svg>'
 LIT = f'<svg {VB}>{"".join(lit)}</svg>'
 # truck from above, front of the cab at 0,0, driving down
-TRUCK = ('<svg class="tk" viewBox="-60 -190 120 420" aria-hidden="true"><g id="trl"><rect x="-24" y="-164" width="56" height="140" rx="4" fill="#0B1626" opacity=".3"/><rect x="-28" y="-172" width="56" height="140" rx="4" fill="#F6F8FA"/><path d="M-28 -110L28 -76V-36a4 4 0 0 1 -4 4H-24a4 4 0 0 1 -4 -4Z" fill="#FF7A1A" class="brand"/><rect x="-26" y="-176" width="10" height="5" fill="#FF4A3D"/><rect x="16" y="-176" width="10" height="5" fill="#FF4A3D"/><text transform="translate(7 -164) rotate(90)" font-size="17" font-weight="800" class="wt" fill="#0B1626" textLength="124" lengthAdjust="spacingAndGlyphs">HET WERKT MA</text></g>'
+TRUCK = ('<svg class="tk" viewBox="-60 -190 120 420" aria-hidden="true"><g id="trl"><rect x="-24" y="-164" width="56" height="140" rx="4" fill="#0B1626" opacity=".3"/><rect x="-28" y="-172" width="56" height="140" rx="4" fill="#F6F8FA"/><rect x="-28" y="-172" width="13" height="140" rx="3" fill="#FF7A1A" class="brand"/><rect x="-26" y="-176" width="10" height="5" fill="#FF4A3D"/><rect x="16" y="-176" width="10" height="5" fill="#FF4A3D"/><text transform="translate(0 -164) rotate(90)" font-size="17" font-weight="800" class="wt" fill="#0B1626" textLength="112" lengthAdjust="spacingAndGlyphs">HET WERKT MA</text></g>'
          '<g id="cab"><path d="M-20 -2L-56 220H56L20 -2Z" fill="url(#hl)" id="hlb"/><rect x="-22" y="-34" width="52" height="42" rx="8" fill="#0B1626" opacity=".3"/><rect x="-26" y="-42" width="52" height="44" rx="8" fill="#16263B"/><rect x="-20" y="-32" width="40" height="18" rx="4" fill="#24384F"/><path d="M-22 -11H22L19 -1H-19Z" fill="#A9D4EA"/><rect x="-33" y="-14" width="7" height="6" rx="2" fill="#16263B"/><rect x="26" y="-14" width="7" height="6" rx="2" fill="#16263B"/><circle cx="-18" cy="1" r="4" fill="#FFF1C9"/><circle cx="18" cy="1" r="4" fill="#FFF1C9"/></g><defs><linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D8" stop-opacity=".9"/><stop offset="1" stop-color="#FFF6D8" stop-opacity="0"/></linearGradient></defs></svg>')

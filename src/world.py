@@ -1,6 +1,7 @@
 """Draws the illustrated world (SVG): polder -> warehouse -> building site -> office -> airport.
 Everything stands on y=780, the road runs from 800 to 900. World runs from x=-600 to x=7400."""
 import random
+import re
 random.seed(7)
 
 
@@ -20,13 +21,8 @@ def line(d, s, w, e=""):
     return f'<path d="{d}" fill="none" stroke="{s}" stroke-width="{w}" {e}/>'
 
 
-def person(x, y, vest="#FF7A1A", hat="#FFD23F", trousers="#22324A", arm=""):
-    return (f'<g transform="translate({x} {y})">'
-            + line("M-6 -28 L-8 0 M6 -28 L8 0", trousers, 9, 'stroke-linecap="round"')
-            + p("M-13 -60 Q0 -68 13 -60 L11 -26 L-11 -26Z", vest)
-            + r(-12, -44, 24, 5, "#FFF3C9")
-            + (line(arm, vest, 8, 'stroke-linecap="round"') if arm else line("M-12 -56 L-17 -34 M12 -56 L17 -34", vest, 8, 'stroke-linecap="round"'))
-            + c(0, -74, 9, "#C98B62") + p("M-11 -76 Q0 -94 11 -76 L14 -74 L-11 -74Z", hat) + '</g>')
+def person(*a, **k):
+    return ''
 
 
 def tree(x, h, f="#3E7A57"):
@@ -45,14 +41,9 @@ m('<path d="M-600 850H7400" stroke="#E9EDF1" stroke-width="5" stroke-dasharray="
 for x, h in [(-420, 150), (-350, 170), (-280, 155), (120, 150), (180, 175), (240, 160), (1180, 160), (1240, 180), (1300, 150)]:
     m(tree(x, h))
 m(r(300, 768, 420, 12, "#7FC0DD"))
-m(p("M828 780 L846 660 H894 L912 780Z", "#7A4B35")); m(p("M842 662 Q870 622 898 662Z", "#2F3B47")); m(r(860, 742, 20, 38, "#2F3B47")); m(r(818, 712, 104, 7, "#F1EDE2"))
-sail = "".join(f'<g transform="rotate({a})"><path d="M0 0V-92" stroke="#F1EDE2" stroke-width="4"/><path d="M3 -22h16v-68h-16z" fill="#F1EDE2" opacity=".9"/><path d="M3 -39h16M3 -56h16M3 -73h16" stroke="#7A4B35" stroke-width="2"/></g>' for a in (0, 90, 180, 270))
-m(f'<g transform="translate(870 654)"><g class="spin">{sail}</g><circle r="6" fill="#2F3B47"/></g>')
-m(r(1010, 722, 110, 58, "#C6553C")); m(p("M998 724 L1032 672 H1098 L1132 724Z", "#3A4553")); m(r(1052, 742, 26, 38, "#F1EDE2"))
-l(r(1022, 740, 18, 18, "#FFD98A")); l(r(1090, 740, 18, 18, "#FFD98A"))
-for x in (420, 520, 640):
-    m(r(x, 742, 38, 17, "#F7F5EF", 'rx="6"') + r(x + 9, 742, 12, 9, "#26313F") + r(x + 34, 737, 13, 11, "#26313F", 'rx="3"') + r(x + 5, 757, 4, 11, "#26313F") + r(x + 28, 757, 4, 11, "#26313F"))
-
+for x in (-120, 520, 1120):
+    m(line(f"M{x - 26} 780L{x - 7} 560H{x + 7}L{x + 26} 780M{x - 22} 730L{x + 16} 660M{x + 22} 730L{x - 16} 660M{x - 15} 650L{x + 10} 590M{x + 15} 650L{x - 10} 590M{x} 560V520M{x - 62} 584H{x + 62}M{x - 44} 550H{x + 44}", "#59687A", 4))
+m(line("M-600 600Q-300 640 -182 584Q170 690 458 584Q760 690 1058 584Q1300 650 1480 600M-600 566Q-300 606 -164 550Q170 650 476 550Q760 650 1076 550Q1300 616 1480 570", "#59687A", 2))
 # transport: distribution centre
 m(r(1480, 560, 860, 220, "#E8ECF0")); m(r(1480, 560, 860, 26, "#FF7A1A", 'class="brand"')); m(r(1480, 586, 860, 6, "#C3CBD3"))
 for x in range(1500, 2340, 28):
@@ -68,7 +59,7 @@ for i, x in enumerate(range(1510, 2320, 116)):
 for x, n in [(1880, 3), (1936, 2), (2170, 3)]:
     for k in range(n):
         m(r(x, 756 - k * 26, 48, 22, "#C99257" if k % 2 else "#D9A76B")); m(r(x + 19, 756 - k * 26, 9, 22, "#A87440"))
-m('<g class="fork"><path d="M2012 774V690h7v84z" fill="#26313F"/><path d="M1978 766h38v7h-38z" fill="#26313F"/><path d="M1976 732h40v30h-40z" fill="#D9A76B"/><path d="M2020 732h62q8 0 8 10v26h-70z" fill="#FFC233"/><path d="M2028 732l6-44h40l8 44" fill="none" stroke="#26313F" stroke-width="6"/><circle cx="2036" cy="770" r="11" fill="#1A2330"/><circle cx="2078" cy="770" r="11" fill="#1A2330"/><circle cx="2054" cy="708" r="8" fill="#C98B62"/><path d="M2044 716h20l3 18h-24z" fill="#FF7A1A"/></g>')
+m('<g class="fork"><path d="M2012 774V690h7v84z" fill="#26313F"/><path d="M1978 766h38v7h-38z" fill="#26313F"/><path d="M1976 732h40v30h-40z" fill="#D9A76B"/><path d="M2020 732h62q8 0 8 10v26h-70z" fill="#FFC233"/><path d="M2028 732l6-44h40l8 44" fill="none" stroke="#26313F" stroke-width="6"/><circle cx="2036" cy="770" r="11" fill="#1A2330"/><circle cx="2078" cy="770" r="11" fill="#1A2330"/></g>')
 m(person(1826, 780, arm="M-12 -56 L-20 -36 M12 -56 L28 -66"))
 
 # construction: concrete frame, scaffold, tower crane, excavator
@@ -119,7 +110,7 @@ for yy in range(486, 700, 43):
         if random.random() < .45: l(r(xx, yy, 40, 34, "#FFE0A0"))
 m(r(4640, 706, 130, 74, "#CFE6F2")); m(line("M4705 706V780", "#14283C", 4)); l(r(4640, 706, 130, 74, "#FFE0A0"))
 m('<g class="cradle"><path d="M4584 -300V-6M4716 -300V-6" stroke="#0E1A2B" stroke-width="3"/>'
-  + person(4622, 32, "#FF7A1A", "#fff", arm="M-12 -56 L-22 -34 M12 -56 L30 -78") + '<path d="M4640 -56h30v5h-30z" fill="#26313F"/>'
+  + person(4622, 32, "#FF7A1A", "#fff", arm="M-12 -56 L-22 -34 M12 -56 L30 -78") 
   + person(4688, 32, "#2BA8A0", "#fff", arm="M-12 -56 L-28 -70 M12 -56 L18 -34")
   + '<path d="M4576 -6h148v40h-148z" fill="#FFC233"/><path d="M4576 8h148" stroke="#0E1A2B" stroke-width="3"/></g>')
 m('<g class="fork"><rect x="4950" y="744" width="60" height="28" rx="8" fill="#2BA8A0"/><path d="M4950 748L4924 700" stroke="#26313F" stroke-width="6"/><circle cx="4964" cy="773" r="8" fill="#1A2330"/><circle cx="4998" cy="773" r="8" fill="#1A2330"/><path d="M5002 772h22v8h-26z" fill="#DDE4EA"/></g>'); m(person(4906, 780, "#2BA8A0", "#22324A", arm="M-12 -56 L-6 -40 M12 -56 L20 -74"))
@@ -134,9 +125,9 @@ m(p("M6212 780L6222 440H6268L6278 780Z", "#E1E7EC")); m(p("M6172 440H6318L6300 3
 l(p("M6180 388H6310L6322 336H6168Z", "#FFD98A", 'opacity=".9"')); l(c(6245, 260, 7, "#FF4A3D", 'class="blink"'))
 m('<g transform="translate(6430 700)"><path d="M0 40Q-30 10 40 0H330Q400 4 420 30Q400 52 330 54H60Q20 54 0 40Z" fill="#F6F8FA"/><path d="M20 6L-22 -92H22L86 0Z" fill="#FF7A1A" class="brand"/><path d="M150 36L70 86H120L250 40Z" fill="#B9C5CF"/><path d="M376 14h26l12 10h-42z" fill="#2E5876"/><path d="M90 20h260" stroke="#2E5876" stroke-width="7" stroke-dasharray="9 11"/><path d="M120 54v24M330 54v24" stroke="#59687A" stroke-width="5"/></g>')
 m('<g opacity=".75">' + "".join(line(f"M{x} 780V706l12 -12", "#59687A", 4) for x in range(5960, 6960, 84)) + line("M5960 716H6900M5960 746H6900", "#59687A", 2) + "</g>")
-m(person(6096, 784, "#16263B", "#0B1420", "#0B1420", arm="M-12 -56 L-17 -34 M12 -56 L30 -46")); m(r(6122, 734, 18, 7, "#0B1420"))
-m('<path d="M6028 784q2 -26 22 -28l18 -2l8 -14l8 14l8 4l-2 8l-12 2l-2 16h-6v-12h-24v12h-8z" fill="#3B2A20"/>')
-l('<g class="beam" style="transform-origin:6140px 738px"><path d="M6140 734L6460 650V800L6140 742Z" fill="url(#beam)"/></g>')
+m(person(6096, 784, "#16263B", "#0B1420", "#0B1420", arm="M-12 -56 L-17 -34 M12 -56 L30 -46")); pass
+m('<path d="M6010 778v-20q0 -8 10 -9l22 -3l18 -20q4 -4 10 -4h36q8 0 12 6l12 20l16 4q8 2 8 10v16z" fill="#16263B"/><path d="M6054 746l12 -15h16v15zM6088 731h16l10 15h-26z" fill="#A9D4EA"/><circle cx="6040" cy="780" r="12" fill="#0B1420"/><circle cx="6122" cy="780" r="12" fill="#0B1420"/>')
+l('<g class="beam" style="transform-origin:6245px 352px"><path d="M6250 346L6900 210V420L6250 358Z" fill="url(#beam)"/></g>')
 for x in range(5100, 7300, 70): l(c(x, 797, 3.5, "#7FD1FF"))
 
 # street lamps
@@ -160,12 +151,30 @@ while x < 3000:
 far.append(p("M1040 716V560l14 -70l14 70v156z", "#7391A8")); far.append(p("M2000 716V540l16 -84l16 84v176z", "#7391A8"))
 
 TRUCK = '''<g id="truck"><g class="bob">
-<rect x="0" y="-168" width="300" height="136" rx="6" fill="#F6F8FA"/><path d="M0 -92L300 -132V-38a6 6 0 0 1 -6 6H6a6 6 0 0 1 -6 -6Z" fill="#FF7A1A" class="brand"/>
-<text x="16" y="-116" font-size="33" font-weight="800" class="wt" fill="#0E1A2B" textLength="250" lengthAdjust="spacingAndGlyphs">HET WERKT MA</text>
+<rect x="0" y="-168" width="300" height="136" rx="6" fill="#F6F8FA"/><path d="M0 -62H300V-38a6 6 0 0 1 -6 6H6a6 6 0 0 1 -6 -6Z" fill="#FF7A1A" class="brand"/>
+<text x="22" y="-98" font-size="36" font-weight="800" class="wt" fill="#0E1A2B" textLength="250" lengthAdjust="spacingAndGlyphs">HET WERKT MA</text>
 <rect x="0" y="-34" width="330" height="10" fill="#1A2330"/><rect x="300" y="-120" width="12" height="90" fill="#1A2330"/>
 <path d="M312 -26V-140q0 -10 10 -10h52q12 0 18 14l20 52q4 8 4 18v40z" fill="#0E1A2B"/><path d="M350 -88V-134h22q8 0 11 8l15 38z" fill="#A9D4EA"/><path d="M318 -150q4 -18 24 -18h22l10 18z" fill="#0E1A2B"/>
-<rect x="404" y="-56" width="12" height="14" rx="3" fill="#FFF1C9"/><rect x="398" y="-32" width="22" height="10" rx="3" fill="#8A96A3"/><path d="M326 -76h16" stroke="#FF7A1A" stroke-width="4" class="brands"/><circle cx="372" cy="-104" r="9" fill="#C98B62"/><path d="M360 -88q12 -14 24 0z" fill="#FF7A1A"/></g>
+<rect x="404" y="-56" width="12" height="14" rx="3" fill="#FFF1C9"/><rect x="398" y="-32" width="22" height="10" rx="3" fill="#8A96A3"/><path d="M326 -76h16" stroke="#FF7A1A" stroke-width="4" class="brands"/></g>
 WHEELS</g>'''
 wheel = '<g transform="translate({} -19)"><g class="wheel"><circle r="20" fill="#11181F"/><circle r="10" fill="#C3CBD3"/><path d="M-9 0H9M0 -9V9" stroke="#5A6675" stroke-width="3"/></g></g>'
 TRUCK = TRUCK.replace("WHEELS", "".join(wheel.format(x) for x in (40, 88, 136, 336, 384)))
-MID, LIGHTS, FAR = "".join(mid), "".join(lit), "".join(far)
+
+
+
+# ---- grown-up look: everything becomes one family of steel blues, only the brand colour stays
+def tone(svg, dark, midc, light, keep=("#FF7A1A",)):
+    def h(x): return [int(x[i:i + 2], 16) for i in (1, 3, 5)]
+    def f(m):
+        x = m[0].upper()
+        if x in keep: return x
+        if len(x) == 4: x = "#" + "".join(k * 2 for k in x[1:])
+        v = sum(k * w for k, w in zip(h(x), (.3, .59, .11))) / 255
+        a, b, t = (h(dark), h(midc), v * 2) if v < .5 else (h(midc), h(light), v * 2 - 1)
+        return "#" + "".join(f"{round(p + (q - p) * t):02X}" for p, q in zip(a, b))
+    return re.sub(r"#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b", f, svg)
+
+
+MID = tone("".join(mid), "#060C16", "#2C3F55", "#8DA1B4")
+FAR = tone("".join(far), "#2B3E53", "#4A6078", "#7D92A6")
+LIGHTS = "".join(lit)

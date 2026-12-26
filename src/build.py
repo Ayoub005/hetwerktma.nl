@@ -69,7 +69,7 @@ class Site:
 <title>{ttl}</title><meta name="description" content="{e(t("meta"))}">{'<meta name="robots" content="noindex">' if PREVIEW else ""}
 <meta property="og:title" content="{e(ttl)}"><meta property="og:description" content="{e(t("meta"))}"><meta name="theme-color" content="#0B1626">{alts}
 <link rel="icon" href="{s.base}assets/icon.svg"><link rel="preload" href="{s.base}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{s.base}assets/style.css?v=3"><script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
+<link rel="stylesheet" href="{s.base}assets/style.css?v=4"><script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
 <body class="{cls}"><a class="skip" href="#main">{t("skip")}</a>
 <header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}<b>Het Werkt MA</b></a>
 <nav class="nav" aria-label="{t("menu")}">{nav}</nav>
@@ -85,11 +85,11 @@ class Site:
 <div class="wrap legal"><span>© 2026 Het Werkt MA</span><span>KvK [KVK-NUMMER]</span><span>BTW [BTW-NUMMER]</span><a href="{s.u("privacy")}">{t("privacy")}</a><a href="{s.u("voorwaarden")}">{t("terms")}</a><a href="{s.u("cookies")}">{t("cookies")}</a></div></footer>
 <a class="wa" href="{s.wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">{WA}</a>
 {s.dialog()}
-<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.base}assets/app.js?v=3" defer></script></body></html>'''
+<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.base}assets/app.js?v=4" defer></script></body></html>'''
 
     def dialog(s):
         t = s.t
-        return f'''<dialog class="match" aria-labelledby="mt"><canvas aria-hidden="true"></canvas><button class="x" data-close aria-label="{t("close")}">×</button><h2 id="mt">{t("match")}</h2><p>{t("matchp")}</p><p class="mj"></p>
+        return f'''<dialog class="match" aria-labelledby="mt"><button class="x" data-close aria-label="{t("close")}">×</button><h2 id="mt">{t("match")}</h2><p>{t("matchp")}</p><p class="mj"></p>
 <form data-msg="{e(t("msgapply"))}"><input type="hidden" name="job" data-label="{t("job")}">{s.field("name", "name")}{s.field("phone", "tel", "tel")}{s.consent()}{s.send()}</form><button class="plain" data-close>{t("keep")}</button></dialog>'''
 
     # ---------- form pieces

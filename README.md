@@ -4,7 +4,7 @@ Static website in 4 languages (NL, EN, PT, AR). No framework, no database, no co
 
 - `docs/` – the finished website (GitHub Pages serves this folder). Do not edit by hand.
 - `src/content.py` – **all text, jobs and translations**. Edit this file.
-- `src/world.py` – the drawn landscape (truck, crane, office, airport).
+- `src/world.py` – the landscape on desktop. `src/ride.py` – the phone version, seen from above.
 - `src/style.css`, `src/app.js` – design and animations.
 - `src/build.py` – builds `docs/`.
 

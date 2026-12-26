@@ -103,15 +103,10 @@
 
   /* ---- match dialog + confetti ---- */
   const dlg = $('.match');
-  function openMatch(name, party) { $('.mj', dlg).textContent = name; $('[name=job]', dlg).value = name; $('.ok', dlg).textContent = ''; dlg.showModal(); if (party && !calm) confetti($('canvas', dlg)); }
+  function openMatch(name, party) { $('.mj', dlg).textContent = name; $('[name=job]', dlg).value = name; $('.ok', dlg).textContent = ''; dlg.showModal();  }
   $$('[data-close]').forEach(b => b.onclick = () => dlg.close());
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
   $$('[data-job]').forEach(b => b.onclick = () => openMatch(b.dataset.job, true));
-  function confetti(cv) {
-    const c = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight, col = [getComputedStyle(root).getPropertyValue('--accent'), '#0B1626', '#2BA8A0', '#FFC233', '#2C8FD0'];
-    const ps = Array.from({ length: 130 }, (_, i) => ({ x: W / 2, y: H * .42, vx: (Math.random() - .5) * 26, vy: -Math.random() * 20 - 4, r: Math.random() * 6, s: 6 + Math.random() * 9, c: col[i % 5] }));
-    let n = 0; (function f() { c.clearRect(0, 0, W, H); ps.forEach(p => { p.vy += .55; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += .16; c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.c; c.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); c.restore(); }); if (++n < 150 && dlg.open) requestAnimationFrame(f); else c.clearRect(0, 0, W, H); })();
-  }
 
   /* ---- swipe deck ---- */
   const deck = $('.deck');
@@ -153,8 +148,7 @@
   /* ---- people slider ---- */
   const range = $('input[type=range]'), crew = $('.crew');
   if (crew) {
-    const hats = ['#FFC233', '#FF7A1A', '#fff', '#2BA8A0'], vest = ['#FF7A1A', '#2BA8A0', '#FFC233', '#16263B'];
-    const one = i => `<svg viewBox="0 0 40 62"><path d="M14 40v20M26 40v20" stroke="#22324A" stroke-width="8" stroke-linecap="round"/><path d="M7 24q13-8 26 0v18H7z" fill="${vest[i % 4]}"/><path d="M7 33h26" stroke="#FFF3C9" stroke-width="4"/><circle cx="20" cy="13" r="8" fill="${['#C98B62', '#8A5A3C', '#E8B48F'][i % 3]}"/><path d="M9 12Q20-6 31 12z" fill="${hats[(i + 1) % 4]}" stroke="#0B1626" stroke-width="1"/></svg>`;
+    const one = i => `<svg viewBox="0 0 30 52"><circle cx="15" cy="8" r="7" fill="currentColor"/><path d="M4 26q0 -8 11 -8t11 8v12h-5v12H9V38H4z" fill="currentColor"/></svg>`;
     const run = () => { const n = +range.value; $('.hm').textContent = n; while (crew.children.length > n) crew.lastChild.remove(); while (crew.children.length < n) crew.insertAdjacentHTML('beforeend', one(crew.children.length)); };
     range.oninput = run; run();
   }
