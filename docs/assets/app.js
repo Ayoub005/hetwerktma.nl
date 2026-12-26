@@ -113,7 +113,7 @@
   if (deck) {
     let list = D.jobs, i = 0, hist = [];
     const art = k => $(`template[data-s=${k}]`).content.cloneNode(true);
-    const make = j => { const c = document.createElement('article'); c.className = 'card'; c.innerHTML = `<b class="stamp y">${D.yes}</b><b class="stamp n">${D.no}</b><div class="im sk-${j.s}"></div><div class="tx"><small>${j.c}</small><h3>${j.n}</h3><p>${j.d}</p><div class="f"><span>${j.p}</span><span>${D.contract}</span></div></div>`; $('.im', c).append(art(j.s)); return c; };
+    const make = j => { const c = document.createElement('article'); c.className = 'card'; c.innerHTML = `<b class="stamp y">${D.yes}</b><b class="stamp n">${D.no}</b><div class="im sk-${j.s}"></div><div class="tx"><small>${j.c}</small><h3>${j.n}</h3><p>${j.d}</p><div class="f"><span>${j.p}</span><span>${D.contract}</span></div></div>`; if (j.i) $('.im', c).innerHTML = `<img src="${j.i[0]}" alt="" draggable="false" style="object-position:${j.i[1]}">`; else $('.im', c).append(art(j.s)); return c; };
     const cards = () => $$('.card:not(.gone)', deck);
     function fill() { $$('.card', deck).forEach(c => c.remove()); for (let k = Math.min(i + 2, list.length - 1); k >= i; k--) deck.append(make(list[k])); arm(); }
     function arm() { const cs = cards(), top = cs[cs.length - 1]; cs.forEach(c => { c.setAttribute('aria-hidden', c !== top); c.onpointerdown = null; }); if (top) top.onpointerdown = grab; }

@@ -41,6 +41,11 @@ def crop(sector, h=460, w=640):
 
 
 class Site:
+    foto = False
+
+    def crop(s, k): return crop(k)
+    def jobimg(s, i, k): return None
+
     def __init__(s, lang):
         s.l, s.i = lang, LANGS.index(lang)
 
@@ -61,15 +66,15 @@ class Site:
 <a href="{s.u("werkgevers")}"{cur("werkgevers")}>{t("employers")}</a><a href="{s.u("werkzoekenden")}"{cur("werkzoekenden")}>{t("seekers")}</a><a href="{s.u("over-ons")}"{cur("over-ons")}>{t("about")}</a><a href="{s.u("contact")}"{cur("contact")}>{t("contact")}</a>'''
         langs = "".join(f'<a lang="{l}" hreflang="{l}" href="{s.base}{l}/{slug + "/" if slug else ""}"{" aria-current=true" if l == s.l else ""}>{LANG_NAMES[l]}</a>' for l in LANGS)
         alts = "".join(f'<link rel="alternate" hreflang="{l}" href="https://www.hetwerktma.nl/{l}/{slug + "/" if slug else ""}">' for l in LANGS)
-        jobs = [{"s": j[0], "c": s.x(SECTORS[j[0]][3]), "p": s.x(LOC[j[1]]), "n": s.x(j[2]), "d": s.x(j[3])} for j in JOBS]
+        jobs = [{"s": j[0], "c": s.x(SECTORS[j[0]][3]), "p": s.x(LOC[j[1]]), "n": s.x(j[2]), "d": s.x(j[3]), "i": s.jobimg(n, j[0])} for n, j in enumerate(JOBS)]
         js = {"wa": PHONE, "mail": MAIL, "jobs": jobs, "yes": t("yes"), "no": t("no"), "contract": t("contract"), "hours": t("hours"), "apply": t("apply"), "msg": t("msgapply"), "job": t("job"), "nvac": t("found"), "open": t("opennow"), "closed": t("closednow")}
         ttl = f"{title} | Het Werkt MA" if slug else f"Het Werkt MA | {t('h1a')} {t('h1b')}"
         return f'''<!doctype html>
 <html lang="{s.l}" dir="{"rtl" if s.l == "ar" else "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{ttl}</title><meta name="description" content="{e(t("meta"))}">{'<meta name="robots" content="noindex">' if PREVIEW else ""}
 <meta property="og:title" content="{e(ttl)}"><meta property="og:description" content="{e(t("meta"))}"><meta name="theme-color" content="#0B1626">{alts}
-<link rel="icon" href="{s.base}assets/icon.svg"><link rel="preload" href="{s.base}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{s.base}assets/style.css?v=4"><script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
+<link rel="icon" href="{s.ab}assets/icon.svg"><link rel="preload" href="{s.ab}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{s.ab}assets/style.css?v=5">{f"<link rel=stylesheet href={s.ab}assets/foto.css?v=5><link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
 <body class="{cls}"><a class="skip" href="#main">{t("skip")}</a>
 <header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}<b>Het Werkt MA</b></a>
 <nav class="nav" aria-label="{t("menu")}">{nav}</nav>
@@ -85,7 +90,7 @@ class Site:
 <div class="wrap legal"><span>© 2026 Het Werkt MA</span><span>KvK [KVK-NUMMER]</span><span>BTW [BTW-NUMMER]</span><a href="{s.u("privacy")}">{t("privacy")}</a><a href="{s.u("voorwaarden")}">{t("terms")}</a><a href="{s.u("cookies")}">{t("cookies")}</a></div></footer>
 <a class="wa" href="{s.wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">{WA}</a>
 {s.dialog()}
-<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.base}assets/app.js?v=4" defer></script></body></html>'''
+<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=5" defer></script>{f"<script src={s.ab}assets/foto.js?v=5 defer></script>" if s.foto else ""}</body></html>'''
 
     def dialog(s):
         t = s.t
@@ -109,7 +114,7 @@ class Site:
     def deck(s):
         t = s.t
         chips = f'<button aria-pressed="true" data-f="">{t("all")}</button>' + "".join(f'<button aria-pressed="false" data-f="{k}">{s.x(SECTORS[k][3])}</button>' for k in ORDER)
-        tpl = "".join(f'<template data-s="{k}">{crop(k)}</template>' for k in ORDER)
+        tpl = "".join(f'<template data-s="{k}">{s.crop(k) if not s.foto else ""}</template>' for k in ORDER)
         return f'''<section class="swipe" id="swipe"><div class="wrap sw"><div class="swt"><h2 class="big">{t("swh")}</h2><p class="lead">{t("swp")}</p><div class="chips" role="group" aria-label="{t("sector")}">{chips}</div><a class="tl" href="{s.u("vacatures")}#lijst">{t("list")} {ARROW}</a></div>
 <div class="swd"><div class="deck" aria-live="polite"><div class="end"><h3>{t("deckend")}</h3><button class="btn" data-again><span>{t("again")}</span></button></div></div>
 <div class="acts"><button class="act no" aria-label="{t("no")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button class="act back" aria-label="{t("undo")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="act yes" aria-label="{t("yes")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg></button></div>{tpl}</div></div></section>'''
@@ -196,13 +201,13 @@ class Site:
         slug, clock, _, name, h, p, why = SECTORS[k]
         w = "".join(f"<li><h3>{s.x(a)}</h3></li>" for a in why)
         rows = "".join(f'<li><h3>{s.x(j[2])}</h3><p>{s.x(j[3])}</p><span class="meta">{s.x(LOC[j[1]])}<br>{t("contract")}</span><button class="btn sm" data-job="{e(s.x(j[2]))}"><span>{t("apply")}</span>{ARROW}</button></li>' for j in JOBS if j[0] == k)
-        oth = "".join(f'<a class="pic sk-{o}" href="{s.u("sectoren/" + SECTORS[o][0])}">{crop(o)}<span><time>{SECTORS[o][1]}</time>{s.x(SECTORS[o][3])}</span></a>' for o in ORDER if o != k)
+        oth = "".join(f'<a class="pic sk-{o}" href="{s.u("sectoren/" + SECTORS[o][0])}">{s.crop(o)}<span><time>{SECTORS[o][1]}</time>{s.x(SECTORS[o][3])}</span></a>' for o in ORDER if o != k)
         b = s.head(s.x(name), s.x(p), k, f'<div class="row">{s.btn("#lijst", t("viewjobs"))}{s.btn(s.u("werkgevers") + "#aanvraag", t("request"), "ghost")}</div>')
         b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("why")}</h2><ul class="lines solo">{w}</ul></div></section><section class="jobs" id="lijst"><div class="wrap"><h2 class="big">{t("roles")}</h2><ul>{rows}</ul></div></section><section class="others"><div class="wrap"><h2 class="big">{t("other")}</h2><div class="pics">{oth}</div></div></section>'
         return s.page("sectoren/" + slug, s.x(name), b)
 
     def p_sectors(s):
-        pics = "".join(f'<a class="pic sk-{o}" href="{s.u("sectoren/" + SECTORS[o][0])}">{crop(o)}<span><time>{SECTORS[o][1]}</time>{s.x(SECTORS[o][3])}</span></a>' for o in ORDER)
+        pics = "".join(f'<a class="pic sk-{o}" href="{s.u("sectoren/" + SECTORS[o][0])}">{s.crop(o)}<span><time>{SECTORS[o][1]}</time>{s.x(SECTORS[o][3])}</span></a>' for o in ORDER)
         return s.page("sectoren", s.t("sectors"), s.head(s.t("sectors"), s.t("herop"), "bouw") + f'<section class="others"><div class="wrap"><div class="pics four">{pics}</div></div></section>' + s.end())
 
     def p_legal(s, slug, key):
@@ -217,21 +222,32 @@ class Site:
                  "privacy": lambda: s.p_legal("privacy", "privacy"), "voorwaarden": lambda: s.p_legal("voorwaarden", "terms"), "cookies": lambda: s.p_legal("cookies", "cookies")}
         for k in ORDER: pages["sectoren/" + SECTORS[k][0]] = lambda k=k: s.p_sector(k)
         for slug, fn in pages.items():
+            s.slug = slug
             s.base = "../" * (1 + len([q for q in slug.split("/") if q]))
-            d = OUT / s.l / slug
+            s.ab = s.base + ("../" if s.foto else "")
+            d = OUT / ("foto" if s.foto else "") / s.l / slug
             d.mkdir(parents=True, exist_ok=True)
             (d / "index.html").write_text(fn(), encoding="utf-8")
         return list(pages)
 
 
-for l in LANGS: shutil.rmtree(OUT / l, ignore_errors=True)
-for l in LANGS: slugs = Site(l).build()
-for f in ("style.css", "app.js"): shutil.copy(ROOT / "src" / f, OUT / "assets" / f)
-(OUT / "assets/icon.svg").write_text(MARK.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace("var(--accent)", "#FF7A1A").replace("var(--on)", "#0B1626"))
-(OUT / "index.html").write_text('<!doctype html><html lang="nl"><meta charset="utf-8"><title>Het Werkt MA</title><meta name="robots" content="noindex"><script>var l=(navigator.language||"nl").slice(0,2);location.replace((["en","pt","ar"].indexOf(l)<0?"nl":l)+"/"+location.search)</script><meta http-equiv="refresh" content="1;url=nl/"><a href="nl/">Het Werkt MA</a></html>')
-n = Site("nl"); n.base = "/hetwerktma.nl/" if PREVIEW else "/"
-(OUT / "404.html").write_text(n.p_404())
-(OUT / ".nojekyll").write_text("")
-(OUT / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://www.hetwerktma.nl/sitemap.xml\n")
-(OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>https://www.hetwerktma.nl/{l}/{q + '/' if q else ''}</loc></url>" for l in LANGS for q in slugs) + "</urlset>")
-print(len(slugs) * len(LANGS), "pages built")
+def main():
+    for l in LANGS: shutil.rmtree(OUT / l, ignore_errors=True)
+    for l in LANGS: slugs = Site(l).build()
+    from foto import Foto
+    shutil.rmtree(OUT / "foto", ignore_errors=True)
+    for l in LANGS: Foto(l).build()
+    for f in ("style.css", "app.js", "foto.css", "foto.js"): shutil.copy(ROOT / "src" / f, OUT / "assets" / f)
+    (OUT / "assets/icon.svg").write_text(MARK.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace("var(--accent)", "#FF7A1A").replace("var(--on)", "#0B1626"))
+    (OUT / "index.html").write_text('<!doctype html><html lang="nl"><meta charset="utf-8"><title>Het Werkt MA</title><meta name="robots" content="noindex"><script>var l=(navigator.language||"nl").slice(0,2);location.replace((["en","pt","ar"].indexOf(l)<0?"nl":l)+"/"+location.search)</script><meta http-equiv="refresh" content="1;url=nl/"><a href="nl/">Het Werkt MA</a></html>')
+    (OUT / "foto/index.html").write_text((OUT / "index.html").read_text())
+    n = Site("nl"); n.base = n.ab = "/hetwerktma.nl/" if PREVIEW else "/"; n.slug = "404"
+    (OUT / "404.html").write_text(n.p_404())
+    (OUT / ".nojekyll").write_text("")
+    (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://www.hetwerktma.nl/sitemap.xml\n")
+    (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>https://www.hetwerktma.nl/{l}/{q + '/' if q else ''}</loc></url>" for l in LANGS for q in slugs) + "</urlset>")
+    print(len(slugs) * len(LANGS), "pages built, twice: version B (drawn) and version A (photos, in /foto/)")
+
+
+if __name__ == "__main__":
+    main()

@@ -12,8 +12,11 @@ Rebuild after a change: run `python3 src/build.py` (only Python is needed).
 
 **Red instead of orange:** add `?kleur=rood` to any address to preview his current brand colour.
 
+**Two versions:** the main address is the drawn version (B), `/foto/` is the version with real photos (A). Photos are chosen in `src/foto.py`.
+
 ## Before going live on hetwerktma.nl
 1. Fill in `[KVK-NUMMER]`, `[BTW-NUMMER]`, `[BEWAARTERMIJN]` and the terms.
 2. Have the privacy policy and terms checked.
 3. Confirm the jobs, SNA status and opening hours with the owner.
-4. In `src/build.py` set `PREVIEW = False` (this lets Google find the site) and rebuild.
+4. Version A loads its photos from Unsplash. Before going live, save the chosen photos (or his own) in `docs/assets/` so visitors' data stays on his site.
+5. In `src/build.py` set `PREVIEW = False` (this lets Google find the site) and rebuild.
