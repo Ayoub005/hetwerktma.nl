@@ -25,10 +25,10 @@
   let p = null, shown = -1, now = -1, on = false, idle = 0, last = -1, t0 = 0, sc = null;
   const put = (e, y, s) => { e.style.transform = `translate3d(0,${y.toFixed(2)}px,0)` + (s ? ` scale(${s.toFixed(4)})` : ''); };
   function draw(t) {
-    const y = scrollY, dt = Math.min(50, t - t0 || 16); t0 = t; let busy = y !== last;
+    const y = scrollY, dt = clamp(t - t0, 4, 50); t0 = t; let busy = y !== last;
     const solid = y > (film && !calm ? film.offsetTop + F + S * .9 : ph ? H * .7 : 10); if (solid !== sc) root.classList.toggle('sc', sc = solid);
     if (film && !calm && y < F + S + 200) {
-      const goal = clamp(y / F); if (p === null) p = goal; p += (goal - p) * (1 - Math.exp(-dt / (phone ? 70 : 110))); if (Math.abs(goal - p) < .0002) p = goal; else busy = true;
+      const goal = clamp(y / F); if (p === null) p = goal; p += (goal - p) * (1 - Math.exp(-dt / (phone ? 70 : 110))); p = clamp(p); if (Math.abs(goal - p) < .0002) p = goal; else busy = true;
       const q = p * 4, i = Math.min(3, Math.floor(q)), f = ease(clamp((q - i - .28) / .72)), at = f > .5 ? i + 1 : i;
       fr.forEach((o, n) => {
         const vis = n === i || (n === i + 1 && f > 0); if (vis !== o.on) { o.on = vis; o.e.classList.toggle('on', vis); } if (o.e.inert !== (n !== at)) o.e.inert = n !== at; if (!vis) return;
