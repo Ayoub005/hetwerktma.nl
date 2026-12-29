@@ -99,22 +99,38 @@
   /* ---- phone: on the opening film one swipe is exactly one step. The film is one screen high, so it never stops halfway ---- */
   const TOUCH = matchMedia('(hover:none) and (pointer:coarse)').matches && !calm;
   window.HWsteps = (el, count, show) => {
-    if (!TOUCH || !el) return null;
-    let i = 0, x0 = 0, y0 = 0, mode = '', down = false, lastY = scrollY, up = false, timer = 0; root.classList.add('step');
-    const set = n => { i = clamp(n, 0, count - 1); show(i); }, leave = () => scrollTo({ top: el.offsetHeight, behavior: 'smooth' });
-    el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; mode = e.touches.length > 1 || scrollY > 4 ? 'free' : ''; }, { passive: true });
-    el.addEventListener('touchmove', e => {
-      if (mode === 'free') return; if (e.touches.length > 1) { mode = 'free'; return; }
-      const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
-      if (!mode) { if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return; mode = Math.abs(dx) > Math.abs(dy) * 1.3 || (dy > 0 && i === 0) ? 'free' : 'mine'; if (mode === 'free') return; }
-      if (e.cancelable) e.preventDefault();
-      if (mode === 'mine' && Math.abs(dy) > 22) { mode = 'done'; dy < 0 && i === count - 1 ? leave() : set(i + (dy < 0 ? 1 : -1)); }
-    }, { passive: false });
-    /* between the film and the page below: always land on one of the two */
-    const settle = () => { const y = scrollY, h = el.offsetHeight; if (down || y < 3 || y > h - 3) return; scrollTo({ top: up || y < 30 ? 0 : h, behavior: 'smooth' }); };
-    addEventListener('touchstart', () => { down = true; clearTimeout(timer); }, { passive: true }); ['touchend', 'touchcancel'].forEach(k => addEventListener(k, () => { down = false; clearTimeout(timer); timer = setTimeout(settle, 140); }, { passive: true }));
-    addEventListener('scroll', () => { up = scrollY < lastY; lastY = scrollY; clearTimeout(timer); timer = setTimeout(settle, 140); }, { passive: true });
-    return { set };
+    if (!TOUCH || !el) return null; root.classList.add('step');
+    const next = el.nextElementSibling, high = () => el.offsetHeight, jump = y => scrollTo({ top: y, behavior: 'instant' });
+    let i = 0, below = scrollY >= high() - 3, glide = 0, x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, mode = 'free', down = false, lastY = scrollY, up = false, timer = 0, h0 = high();
+    const set = n => { i = clamp(n, 0, count - 1); show(i); };
+    /* the only thing that moves the page between the film and the section below; it can be turned round halfway */
+    const to = b => {
+      below = b; clearTimeout(timer); cancelAnimationFrame(glide); const from = scrollY, end = b ? high() : 0, d = end - from; if (Math.abs(d) < 1) { glide = 0; jump(end); return; }
+      const ms = 260 + 340 * Math.min(1, Math.abs(d) / high()); let s = 0;
+      const f = t => { s = s || t; const k = clamp((t - s) / ms); jump(k < 1 ? from + d * (1 - (1 - k) ** 3) : end); glide = k < 1 ? requestAnimationFrame(f) : 0; }; glide = requestAnimationFrame(f);
+    };
+    const swipe = d => { if (d > 0) { if (below) return; i === count - 1 || scrollY > 3 ? to(true) : set(i + 1); } else if (below || scrollY > 3) to(false); else set(i - 1); };
+    const start = film => e => {
+      if (e.touches.length > 1) { mode = 'free'; return; } const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = e.timeStamp; dx = dy = 0;
+      mode = film || glide ? 'mine' : Math.abs(scrollY - high()) < 5 ? 'edge' : 'free';
+    };
+    const move = e => {
+      if (mode === 'free') return; if (e.touches.length > 1) { mode = 'free'; return; } const t = e.touches[0]; dx = t.clientX - x0; dy = t.clientY - y0;
+      /* first section, resting at its top: pulling down goes back to the film, everything else is normal scrolling */
+      if (mode === 'edge') { if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return; if (dy > 0 && dy > Math.abs(dx)) mode = 'mine'; else { mode = 'free'; return; } }
+      if (Math.abs(dx) + Math.abs(dy) > 6 && e.cancelable) e.preventDefault();
+      if (mode === 'mine' && Math.abs(dy) > 22 && Math.abs(dy) > Math.abs(dx) * .8) { mode = 'done'; swipe(-dy); }
+    };
+    const end = e => { const c = e.changedTouches && e.changedTouches[0]; if (c && mode === 'mine') { dx = c.clientX - x0; dy = c.clientY - y0; } if (mode === 'mine' && e.type === 'touchend' && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) && e.timeStamp - t0 < 500) { if (e.cancelable) e.preventDefault(); swipe(-dy); } mode = 'free'; };
+    [el, next].forEach(n => { if (!n) return; n.addEventListener('touchstart', start(n === el), { passive: true }); n.addEventListener('touchmove', move, { passive: false }); n.addEventListener('touchend', end); n.addEventListener('touchcancel', end); });
+    /* coming back up from further down the page: always land on the film or on the section, never between */
+    const settle = () => { const y = scrollY, h = high(); if (down || glide) return; if (y >= h - 3) { below = true; return; } if (y <= 0) { below = false; return; } to(up ? y > h * .9 : y > h * .1); }, later = () => { clearTimeout(timer); timer = setTimeout(settle, 110); };
+    addEventListener('touchstart', () => { down = true; clearTimeout(timer); }, { passive: true }); ['touchend', 'touchcancel'].forEach(k => addEventListener(k, e => { down = e.touches.length > 0; later(); }, { passive: true }));
+    addEventListener('scroll', () => { if (scrollY !== lastY) up = scrollY < lastY; lastY = scrollY; if (!glide) later(); }, { passive: true });
+    /* turning the phone keeps the same place */
+    addEventListener('resize', () => { const h = high(); if (h === h0) return; const at = Math.abs(scrollY - h0) < 5 || glide; h0 = h; if (!below) { cancelAnimationFrame(glide); glide = 0; jump(0); } else if (at) { cancelAnimationFrame(glide); glide = 0; jump(h); } });
+    if (next && next.id) $$(`a[href="#${next.id}"]`).forEach(a => a.addEventListener('click', e => { e.preventDefault(); to(true); }));
+    return { set: n => { set(n); if (scrollY > 3) to(false); } };
   };
 
   /* ---- reveal and counters ---- */

@@ -71,5 +71,5 @@ section.grow{padding:0;background:#fff;color:#fff}.gst{position:relative;height:
 .serv li:hover .ticks li::before{border-color:var(--accent)!important}
 [dir=rtl] .ask .f input[type=tel]{padding-left:36px;padding-right:0}
 /* phone: one swipe, one step */
-.step.live .film,.step.live .fst{height:100vh;height:100svh}.step.live .ft{bottom:0}.step .live .bar,.step.live .bar{display:none}.step.live .film{overscroll-behavior-y:contain}
+.step.live .film,.step.live .fst{height:100vh;height:100lvh}.step.live .film{touch-action:pan-x pinch-zoom}.step .live .bar,.step.live .bar{display:none}
 .step.live .film .rail{display:grid;gap:0;position:absolute;z-index:6;right:0;top:34%}[dir=rtl].step.live .film .rail{right:auto;left:0}.step .film .rail button{display:grid;place-items:center;width:40px;height:34px;min-height:0;padding:0;border:0;background:none;color:#fff}.step .film .rail span{display:none}.step .film .rail time{font-size:0;opacity:1}.step .film .rail time::after{content:"";display:block;width:8px!important;height:8px;border-radius:50%;margin:0!important;background:currentColor;opacity:.45;transition:.35s var(--ease)}.step .film .rail .at time::after{opacity:1;transform:scale(1.35);background:var(--accent)}
