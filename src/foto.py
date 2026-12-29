@@ -19,6 +19,8 @@ PAGE = {"vacatures": "stock", "werkgevers": "crew", "werkzoekenden": "clean", "o
 
 class Foto(B.Site):
     foto = True
+    dir = "foto"
+    kit = ["foto"]
 
     def src(s, n, w, r=0):
         """w = width, r = shape (width / height) for a picture cut for upright screens."""

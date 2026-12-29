@@ -1,0 +1,125 @@
+/* version C: every dot finds its place. Plain WebGL, no library; the graphics chip moves the dots. */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+  const small = Math.min(screen.width, innerWidth) < 760, N = small ? 13000 : 26000, NLD = /*NL*/[];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  /* ---- drawing kit: every piece has a weight (how many dots) and gives a random point on itself ---- */
+  const add = (a, b, t = 1) => [a[0] + b[0] * t, a[1] + b[1] * t, a[2] + b[2] * t], len = a => Math.hypot(...a), sub = (a, b) => add(a, b, -1);
+  const line = (a, b, c = 0, k = 1) => ({ w: len(sub(b, a)) * k, f: () => [...add(a, sub(b, a), rnd()), c] });
+  const face = (o, u, v, c = 0, k = .5) => ({ w: len(u) * len(v) * k, f: () => [...add(add(o, u, rnd()), v, rnd()), c] });
+  const ring = (o, r, u, v, c = 0, k = 1) => ({ w: 6.28 * r * k, f: () => { const a = rnd() * 6.2832; return [...add(add(o, u, r * Math.cos(a)), v, r * Math.sin(a)), c]; } });
+  const box = (x0, y0, z0, x1, y1, z1, c = 0, e = 1, f = .35) => { const o = [x0, y0, z0], X = [x1 - x0, 0, 0], Y = [0, y1 - y0, 0], Z = [0, 0, z1 - z0], out = []; for (const [a, b, d] of [[X, Y, Z], [Y, Z, X], [Z, X, Y]]) for (const p of [o, add(o, b), add(o, d), add(add(o, b), d)]) out.push(line(p, add(p, a), c, e)); if (f) for (const [a, b, d] of [[X, Y, Z], [Y, Z, X], [Z, X, Y]]) for (const p of [o, add(o, d)]) out.push(face(p, a, b, c, f)); return out; };
+  const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+  const cloud = parts => { const l = parts.flat(3), cum = []; let t = 0; l.forEach(p => cum.push(t += p.w)); const o = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const r = (i + rnd()) / N * t; let a = 0, b = l.length - 1; while (a < b) { const m = a + b >> 1; cum[m] < r ? a = m + 1 : b = m; } o.set(l[a].f(), i * 4); } /* shuffle, so neighbours travel apart */ for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); for (let k = 0; k < 4; k++) { const q = o[i * 4 + k]; o[i * 4 + k] = o[j * 4 + k]; o[j * 4 + k] = q; } } return o; };
+  const ink = (w, h, draw, z, sc, k, c) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); draw(g); const d = g.getImageData(0, 0, w, h).data, p = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 128) p.push([x, y]); return { w: k, f: () => { const [x, y] = p[Math.floor(rnd() * p.length)] || [0, 0]; return [...z((x + rnd() - w / 2) * sc, (h / 2 - y + rnd()) * sc), typeof c === 'function' ? c(x, y) : c]; } }; };
+
+  const shapes = {
+    chaos: () => cloud([{ w: 1, f: () => { const a = rnd() * 6.28, b = Math.acos(rnd() * 2 - 1), r = 1.1 + rnd() * 1.9; return [r * Math.sin(b) * Math.cos(a) * 1.5, r * Math.cos(b), r * Math.sin(b) * Math.sin(a), rnd() < .06 ? 1 : 0]; } }]),
+    map: () => {
+      const P = ([a, b], z = 0) => [(a - 5.3) * .612 * .92, (b - 52.15) * .92, z], S = [[5.05, 52.93], [5.41, 53.07], [5.42, 52.95], [5.37, 52.86], [5.7, 52.84], [5.6, 52.75], [5.6, 52.66], [5.83, 52.6], [5.64, 52.6], [5.45, 52.5], [5.15, 52.38], [5.05, 52.35], [5.06, 52.42], [5.09, 52.5], [5.06, 52.63], [5.29, 52.7], [5.11, 52.77], [5.03, 52.92]];
+      const inn = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+      const out = []; for (const r of [...NLD, S]) for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; out.push(line(P(a, .05), P(b, .05), 0, 1.25), line(P(a, -.07), P(b, -.07), 0, .3)); }
+      const g = []; for (let y = 50.7; y < 53.6; y += .047) for (let x = 3.3; x < 7.3; x += .077) if (NLD.some(r => inn(r, x, y)) && !inn(S, x, y)) g.push(P([x, y])); out.push({ w: 7.5, f: () => [...g[Math.floor(rnd() * g.length)], 0] });
+      const L = [4.76, 52.35], to = [[4.48, 51.92], [5.12, 52.09], [5.48, 51.44], [6.57, 53.22], [5.69, 50.85], [6.89, 52.22], [6.09, 52.51], [3.61, 51.5], [5.8, 53.2]];
+      for (const c of to) { const a = P(L), b = P(c), d = len(sub(b, a)); out.push({ w: d * 1.5, f: () => { const t = rnd(), p = add(a, sub(b, a), t); p[2] += Math.sin(t * Math.PI) * d * .42; return [...p, 1]; } }, ring(P(c, .01), .022, X, Y, 1, 2.2)); }
+      out.push(ring(P(L, .02), .035, X, Y, 1, 3), ring(P(L, .02), .075, X, Y, 1, 1.6), ring(P(L, .02), .125, X, Y, 1, 1)); return cloud(out);
+    },
+    truck: () => {
+      const wheel = (x, z) => [ring([x, -.42, z], .15, X, Y, 0, 3.4), ring([x, -.42, z], .135, X, Y, 0, 2), ring([x, -.42, z], .06, X, Y, 0, 2.4)], b = [box(-1.3, -.24, -.26, .52, .62, .26, 0, 1.7, .5), face([-1.3, -.24, .262], [1.82, 0, 0], [0, .1, 0], 1, 6), box(-1.3, -.32, -.24, .95, -.24, .24, 0, .6, .5)];
+      /* cab with a sloping windscreen */ const c = [[.6, -.28], [1.12, -.28], [1.12, .06], [.98, .44], [.6, .44]]; for (let i = 0; i < 5; i++) { const p = c[i], q = c[(i + 1) % 5]; for (const z of [-.25, .25]) b.push(line([...p, z], [...q, z], 0, 2)); b.push(line([...p, -.25], [...p, .25], 0, 1.4), face([...p, -.25], [q[0] - p[0], q[1] - p[1], 0], [0, 0, .5], 0, i === 2 ? .2 : .9)); }
+      for (const z of [-.251, .251]) b.push(line([.72, .1, z], [1.04, .1, z], 0, 1), line([.72, .1, z], [.72, .38, z], 0, 1), face([.6, -.28, z], [.5, 0, 0], [0, .34, 0], 0, 1.1));
+      for (const z of [-.25, .25]) for (const x of [-1.08, -.74, -.4, .3, .92]) b.push(...wheel(x, z));
+      b.push(ink(420, 60, g => { g.font = '900 54px Archivo,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HET WERKT MA', 210, 32, 410); }, (x, y) => [x - .39, y + .2, .275], .0039, 9, 1));
+      b.push(ink(420, 60, g => { g.font = '900 54px Archivo,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('HET WERKT MA', 210, 32, 410); }, (x, y) => [-x - .39, y + .2, -.275], .0039, .8, 1));
+      for (const z of [-.2, .2]) b.push(ring([1.13, -.16, z], .035, Y, Z, 1, 5));
+      for (let i = -5; i < 6; i++) b.push(line([i * .42 - .12, -.58, .55], [i * .42 + .12, -.58, .55], 0, 1.3)); b.push(line([-2.2, -.58, -.6], [2.2, -.58, -.6], 0, .8), line([-2.2, -.58, 1.05], [2.2, -.58, 1.05], 0, .8)); return cloud(b);
+    },
+    crane: () => {
+      const b = [], beam = (a, q, u, v, n, c = 0) => { const d = sub(q, a); for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) b.push(line(add(add(a, u, i), v, j), add(add(q, u, i), v, j), c, 1.5)); for (let i = 0; i < n; i++) { const p = add(a, d, i / n), r = add(a, d, (i + 1) / n); b.push(line(p, add(r, u), c, .9), line(add(p, v), add(add(r, v), u), c, .9), line(add(p, u), add(add(r, v), u), c, .7)); } };
+      beam([.44, -.95, -.06], [.44, .72, -.06], [.12, 0, 0], [0, 0, .12], 15, 1); beam([.56, .74, -.05], [-1.16, .74, -.05], [0, .1, 0], [0, 0, .1], 17, 1); beam([.56, .74, -.05], [1.06, .74, -.05], [0, .1, 0], [0, 0, .1], 5, 1);
+      b.push(line([.5, .84, 0], [.5, 1.1, 0], 1, 2), line([.5, 1.1, 0], [-.85, .84, 0], 1, 1), line([.5, 1.1, 0], [1.02, .84, 0], 1, 1), box(.82, .52, -.09, 1.04, .74, .09, 0, 1.4, 6), box(.3, .6, .06, .44, .74, .2, 0, 1.6, 3));
+      b.push(line([-.66, .74, 0], [-.66, .36, 0], 0, 1.6), line([-.66, .36, 0], [-.9, .24, 0], 0, 1.4), line([-.66, .36, 0], [-.42, .24, 0], 0, 1.4), box(-.94, .19, -.05, -.38, .24, .05, 0, 2, 2));
+      for (let f = 0; f < 4; f++) { const y = -.95 + f * .34; b.push(box(-1.2, y, -.42, .16, y + .035, .42, 0, 1.1, .45)); if (f < 3) for (const x of [-1.16, -.72, -.3, .12]) for (const z of [-.38, .38]) b.push(line([x, y, z], [x, y + .34, z], 0, 2.2)); }
+      for (let i = 0; i < 8; i++) for (const z of [-.38, .38]) b.push(line([-1.16 + i * .18, .07, z], [-1.16 + i * .18, .17, z], 0, 1.4));
+      for (let r = 0; r < 4; r++) b.push(line([-.72, -.86 + r * .08, .39], [-.3, -.86 + r * .08, .39], 1, 1)); b.push(face([-1.7, -.97, -.8], [3.2, 0, 0], [0, 0, 1.6], 0, .16)); return cloud(b);
+    },
+    office: () => {
+      const b = [box(-.62, -.98, -.36, .62, .98, .36, 0, 1.8, .1), box(.7, -.98, -.3, 1.24, .1, .3, 0, 1.3, .1)]; seed = 99;
+      for (let r = 0; r < 11; r++) for (let c = 0; c < 7; c++) { const x = -.55 + c * .16, y = -.88 + r * .165, on = rnd() < .17; b.push(face([x, y, .362], [.115, 0, 0], [0, .11, 0], on ? 1 : 0, on ? 26 : 15)); if (c < 4) b.push(face([.622, y, -.3 + c * .155], [0, .11, 0], [0, 0, .11], on ? 1 : 0, 9)); }
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 3; c++) b.push(face([.75 + c * .16, -.88 + r * .165, .302], [.11, 0, 0], [0, .1, 0], 0, 10));
+      /* window cleaners' cradle */ b.push(line([-.3, 1.02, .5], [-.3, .2, .5], 1, 1.6), line([.3, 1.02, .5], [.3, .2, .5], 1, 1.6), box(-.36, .06, .42, .36, .2, .56, 1, 2.2, 1.6)); for (const [x, d] of [[-.17, 1], [.17, -1]]) b.push({ w: .34, f: () => { const a = rnd() * 6.2832, r = Math.sqrt(rnd()) * .036; return [x + r * Math.cos(a), .405 + r * Math.sin(a), .5, 0]; } }, { w: .3, f: () => { const a = rnd() * 3.1416, r = Math.sqrt(rnd()) * .044; return [x + r * Math.cos(a), .412 + r * Math.sin(a), .5, 1]; } }, face([x - .042, .2, .5], [.084, 0, 0], [0, .16, 0], 0, 60), line([x + d * .03, .34, .5], [x + d * .12, .47, .42], 0, 4), line([x + d * .07, .5, .4], [x + d * .17, .47, .4], 1, 6));
+      b.push(line([-.3, 1.02, .5], [-.3, 1.02, .1], 1, 1.4), line([.3, 1.02, .5], [.3, 1.02, .1], 1, 1.4), face([-1.5, -1, -.8], [3, 0, 0], [0, 0, 1.7], 0, .14)); return cloud(b);
+    },
+    tower: () => {
+      const b = [], cyl = (y0, y1, r0, r1, k, c = 0) => ({ w: (y1 - y0 || .05) * (r0 + r1) * 3.14 * k, f: () => { const t = rnd(), a = rnd() * 6.2832, r = mix(r0, r1, t); return [r * Math.cos(a), mix(y0, y1, t), r * Math.sin(a), c]; } });
+      b.push(cyl(-.95, .4, .17, .13, 3), cyl(.4, .52, .13, .36, 3), cyl(.52, .78, .36, .42, 1), cyl(.78, .84, .45, .45, 5), cyl(.84, .93, .3, .24, 2.4)); for (const [y, r] of [[.52, .36], [.65, .39], [.78, .45], [.84, .45], [.93, .24], [-.95, .17]]) b.push(ring([0, y, 0], r, X, Z, 0, 2)); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, c = Math.cos(a), s = Math.sin(a); b.push(line([.36 * c, .52, .36 * s], [.42 * c, .78, .42 * s], 0, 1.8)); }
+      for (let y = -.8; y < .35; y += .23) b.push(ring([0, y, 0], .155, X, Z, 0, .9)); b.push(line([0, .93, 0], [0, 1.22, 0], 0, 2.4), ring([0, 1.22, 0], .03, X, Y, 1, 12));
+      /* search light */ b.push({ w: 7, f: () => { const t = Math.sqrt(rnd()), a = rnd() * 6.2832, r = Math.sqrt(rnd()) * .3 * t; return [.42 + t * 1.15, .66 - t * .42 + r * Math.cos(a), .1 + r * Math.sin(a) + t * .3, 1]; } });
+      b.push(box(-1.3, -.95, -.3, -.3, -.62, .3, 0, 1.3, .4)); for (let i = 0; i < 9; i++) b.push(face([-1.25 + i * .105, -.86, .302], [.07, 0, 0], [0, .14, 0], 0, 14)); for (let i = -8; i < 9; i++) b.push(line([i * .2, -.95, .85], [i * .2, -.74, .85], 0, .9)); b.push(line([-1.6, -.74, .85], [1.6, -.74, .85], 0, 1), line([-1.6, -.84, .85], [1.6, -.84, .85], 0, .7), face([-1.7, -.97, -.8], [3.4, 0, 0], [0, 0, 1.7], 0, .14)); return cloud(b);
+    },
+    ma: () => {
+      const st = (g, p, f) => { g.lineWidth = 26; g.lineJoin = g.lineCap = 'round'; g.beginPath(); p.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](q[0] * 5, q[1] * 5)); g.stroke(); }, A = [[10, 34], [10, 15], [18, 26], [26, 15], [26, 34]], B = [[27, 34], [33, 15], [39, 34]], b = [];
+      for (const z of [.1, -.1]) b.push(ink(240, 240, g => { st(g, A); st(g, B); }, (x, y) => [x, y, z], .0084, z > 0 ? 7 : 2, x => x > 128 && x < 210 ? 1 : 0)); const q = 1, r = .23, c = q - r; for (const z of [.1, -.1]) { for (const s of [-1, 1]) b.push(line([-c, s * q, z], [c, s * q, z], 0, .55), line([s * q, -c, z], [s * q, c, z], 0, .55)); for (const [x, y, a] of [[c, c, 0], [-c, c, 1], [-c, -c, 2], [c, -c, 3]]) b.push({ w: r * 1.57 * .55, f: () => { const t = (a + rnd()) * 1.5708; return [x + r * Math.cos(t), y + r * Math.sin(t), z, 0]; } }); } return cloud(b);
+    }
+  };
+  /* turn (radians) and tilt per shape */
+  const VIEW = { chaos: [0, 0, 1, 0, 0], map: [.16, .5, .88, .06, .03], truck: [-.5, -.2, .9, .12, .06], crane: [.34, -.14, .95, .12, -.04], office: [-.5, -.14, .95, -.14, .02], tower: [.26, -.12, 1, .04, -.08], ma: [-.3, -.08, 1, 0, 0] };
+
+  const VS = `attribute vec4 a,b,r;uniform vec4 u,v;uniform vec4 w;uniform vec4 m;uniform vec2 h;varying vec2 c;
+void main(){float d=r.w*.42,t=smoothstep(d,d+.58,u.x),s=sin(t*3.14159);vec3 p=mix(a.xyz,b.xyz,t);
+p+=(r.xyz-.5)*s*vec3(1.5,1.2,1.5);float q=s*1.1*(r.x-.5);p.xz=mat2(cos(q),-sin(q),sin(q),cos(q))*p.xz;
+p+=.0065*sin(u.y*vec3(1.1,.9,1.3)+r.xyz*40.);
+float y=v.x,x=v.y;p.xz=mat2(cos(y),-sin(y),sin(y),cos(y))*p.xz;p.yz=mat2(cos(x),-sin(x),sin(x),cos(x))*p.yz;
+float z=4.2/(4.2-p.z);vec2 g=w.xy+p.xy*w.z*z;vec2 k=g-m.xy;float l=length(k);g+=k/max(l,1.)*m.z*exp(-l*l/(m.w*m.w));
+gl_Position=vec4(g/h,0.,1.);gl_PointSize=w.w*(.72+r.y*.62)*z*z*(1.+mix(a.w,b.w,t)*.22);c=vec2(mix(a.w,b.w,t),clamp(.62+p.z*.42,.2,1.));}`;
+  const FS = `precision mediump float;varying vec2 c;uniform vec3 i,e;uniform float o;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.32,d);if(a<.02)discard;gl_FragColor=vec4(mix(i,e,c.x),a*mix(c.y,1.,c.x*.6)*o);}`;
+  const made = {}, get = k => made[k] || (made[k] = shapes[k]());
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), red = hex('#D90F28'), red2 = hex('#FF4A5C'), dark = hex('#0C1219'), light = hex('#F4F7FA');
+
+  function stage(cv) {
+    const gl = cv.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' }); if (!gl) return null;
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+    const U = Object.fromEntries(['u', 'v', 'w', 'm', 'h', 'i', 'e', 'o'].map(k => [k, gl.getUniformLocation(pr, k)])), A = ['a', 'b', 'r'].map(k => gl.getAttribLocation(pr, k)), buf = {};
+    const put = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; }, bind = (n, b) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(A[n]); gl.vertexAttribPointer(A[n], 4, gl.FLOAT, false, 0, 0); };
+    bind(2, put(Float32Array.from({ length: N * 4 }, rnd))); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); let was = '', W = 0, H = 0, D = 1;
+    return { cv, buffer: k => buf[k] || (buf[k] = put(get(k))), size() { W = cv.clientWidth; H = cv.clientHeight; D = Math.min(devicePixelRatio || 1, small ? 2 : 1.6); const w = Math.round(W * D), h = Math.round(H * D); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); } },
+      draw(ka, kb, f, time, V, turn, night, mouse, look) {
+        const s = ka + kb; if (s !== was) { bind(0, this.buffer(ka)); bind(1, this.buffer(kb)); was = s; } const up = W < H, rtl = root.dir === 'rtl' ? -1 : 1, low = H < 520, base = (up ? Math.min(W * .37, H * .2) : Math.min(W * .2, H * (low ? .35 : .38))) * (look && !up ? .86 : 1), sc = base * V[2], ox = (up ? 0 : W * .245 * rtl) + V[3] * base, oy = (up ? H * (look === 'page' ? .17 : .2) : look === 'page' ? -H * .05 : 0) + V[4] * base;
+        gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform4f(U.u, f, time, 0, 0); gl.uniform4f(U.v, V[0] + turn, V[1], 0, 0); gl.uniform4f(U.w, ox * D, oy * D, sc * D, clamp(sc / 120, 1.15, 3.4) * D); gl.uniform4f(U.m, (mouse[0] - W / 2) * D, (H / 2 - mouse[1]) * D, mouse[2] * D, 95 * D); gl.uniform2f(U.h, W * D / 2, H * D / 2);
+        gl.uniform3fv(U.i, dark.map((v, n) => mix(v, light[n], night))); gl.uniform3fv(U.e, red.map((v, n) => mix(v, red2[n], night))); gl.uniform1f(U.o, 1); gl.drawArrays(gl.POINTS, 0, N); } };
+  }
+
+  /* ---- the canvases on this page ---- */
+  const list = $$('.dots').map(cv => { const s = stage(cv); if (!s) return null; const film = cv.hasAttribute('data-film'); return { s, film, k: cv.dataset.shape, night: cv.hasAttribute('data-night') ? 1 : 0, box: cv.parentNode, t0: 0, seen: false, p: null }; }).filter(Boolean); if (!list.length) return;
+  root.classList.add('gl');
+  const F = list.find(l => l.film), arts = $$('.pf article'), rail = $$('.pf .rail button'), ORDER = ['map', 'truck', 'crane', 'office', 'tower'], BG = ['#FFFFFF', '#F6EFE8', '#EDF1F4', '#E4DCD6', '#0C1219'].map(hex);
+  let run = 0, now = -1, m = [0, 0, 0], goal = [0, 0, 0], last = 0; const inEl = $('.pf');
+  if (matchMedia('(hover:hover)').matches && !calm) { addEventListener('pointermove', e => { goal = [e.clientX, e.clientY, 34]; }, { passive: true }); document.addEventListener('pointerleave', () => goal[2] = 0); }
+  const measure = () => { list.forEach(l => { l.s.size(); }); if (F) F.run = inEl.offsetHeight - F.box.offsetHeight; go(); };
+  const head = $('.top'), seen = [];
+  const set = (e, k, a, b) => { const v = a + b; if (seen[k] !== v) { seen[k] = v; e.style.setProperty('--hb', a); e.style.setProperty('--hf', b); } };
+  const paint = (a, b, past) => { set(F.box, 0, a, b); past ? set(head, 1, '#fff', '#0C1219') : set(head, 1, a, b); };
+  function tone(n, q, y) { const i = Math.min(3, Math.floor(q)), t = ease(clamp((q - i - .3) / .5)), c = BG[i].map((v, k) => mix(v, BG[i + 1][k], t)); paint(`rgb(${c.map(v => Math.round(v * 255))})`, n > .5 ? '#fff' : '#0C1219', y > F.run + F.box.offsetHeight * .9); }
+  function frame(t) {
+    const dt = clamp(t - last, 4, 50) / 1000; last = t; const T = calm ? 0 : t / 1000, y = scrollY; let any = false; for (let k = 0; k < 3; k++) m[k] += (goal[k] - m[k]) * (1 - Math.exp(-dt * 9));
+    for (const l of list) {
+      if (!l.on) continue; any = true; if (!l.t0) l.t0 = t; const intro = calm ? 1 : clamp((t - l.t0) / (l.film ? 2300 : 1900));
+      const b = l.s.cv.getBoundingClientRect(), mouse = [m[0] - b.left, m[1] - b.top, m[2]], sway = Math.sin(T * .34) * .16 + (m[2] ? (m[0] / innerWidth - .5) * .22 : 0);
+      if (l.film && !calm) {
+        const to = clamp(y / l.run); if (l.p === null) l.p = to; l.p = clamp(l.p + (to - l.p) * (1 - Math.exp(-dt * (small ? 13 : 9)))); if (Math.abs(to - l.p) < .0002) l.p = to; const q = l.p * 4, i = Math.min(3, Math.floor(q)), f = clamp((q - i - .24) / .56), at = q - i > .52 ? i + 1 : i, night = i === 3 ? ease(clamp((q - 3.3) / .5)) : 0, e = ease(f), A = VIEW[ORDER[i]], B = VIEW[ORDER[i + 1]], V = A.map((v, n) => mix(v, B[n], e)), fresh = intro < 1 && q < .24;
+        l.s.draw(fresh ? 'chaos' : ORDER[i], fresh ? 'map' : ORDER[i + 1], fresh ? intro : f, T, V, sway + (fresh ? (1 - ease(intro)) * 1.4 : 0), night, mouse); tone(night, q, y);
+        if (at !== now) { now = at; arts.forEach((a, n) => { a.classList.toggle('on', n === at); a.classList.toggle('up', n < at); a.inert = n !== at; }); rail.forEach((r, n) => { r.classList.toggle('at', n === at); n === at ? r.setAttribute('aria-current', 'step') : r.removeAttribute('aria-current'); }); }
+      } else { const k = l.film ? 'map' : l.k, V = VIEW[k], away = l.film || l.night || calm ? 0 : clamp((-b.top / b.height - .12) / .8); if (away > 0 && intro >= 1) l.s.draw(k, 'chaos', away, T, V, sway, l.night, mouse, l.film ? '' : l.night ? 'end' : 'page'); else l.s.draw('chaos', k, intro, T, V, sway + (1 - ease(intro)) * 1.1, l.night, mouse, l.film ? '' : l.night ? 'end' : 'page'); }
+    }
+    if (F && !calm && !F.on) set(head, 1, '#fff', '#0C1219');
+    if (any && !calm && !document.hidden) run = requestAnimationFrame(frame); else run = 0;
+  }
+  function go() { if (!run) { last = performance.now(); run = requestAnimationFrame(frame); } }
+  const io = new IntersectionObserver(es => { es.forEach(e => { const l = list.find(l => l.s.cv === e.target); l.on = e.isIntersecting; }); go(); }, { rootMargin: '60px' }); list.forEach(l => io.observe(l.s.cv));
+  addEventListener('scroll', go, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure); document.addEventListener('visibilitychange', go); measure();
+  rail.forEach((b, n) => b.onclick = () => scrollTo({ top: F.run * n / 4 }));
+  /* prepare the next shapes in quiet moments, and redraw the lettering once the font is ready */
+  if (F) { const q = [...ORDER]; const next = () => { const k = q.shift(); if (k) { F.s.buffer(k); (window.requestIdleCallback || setTimeout)(next); } }; (document.fonts ? document.fonts.load('900 54px Archivo') : Promise.resolve()).then(() => setTimeout(next, 300)); }
+})();
