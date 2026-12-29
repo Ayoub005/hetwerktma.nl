@@ -84,8 +84,8 @@ class Site:
 <html lang="{s.l}" dir="{"rtl" if s.l == "ar" else "ltr"}"{f" class={chr(34)}{s.cls}{chr(34)}" if s.cls else ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{ttl}</title><meta name="description" content="{e(t("meta"))}">{'<meta name="robots" content="noindex">' if PREVIEW else ""}
 <meta property="og:title" content="{e(ttl)}"><meta property="og:description" content="{e(t("meta"))}"><meta name="theme-color" content="#0B1626">{alts}
-<link rel="icon" href="{s.ab}assets/icon.svg"><link rel="preload" href="{s.ab}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{s.ab}assets/style.css?v=21">{"".join(f"<link rel=stylesheet href={s.ab}assets/{k}.css?v=21>" for k in s.kit)}{"<link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
+<link rel="icon" href="{s.ab}assets/icon{"-rood" if "rood" in s.cls else ""}.svg"><link rel="preload" href="{s.ab}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{s.ab}assets/style.css?v=24">{"".join(f"<link rel=stylesheet href={s.ab}assets/{k}.css?v=24>" for k in s.kit)}{"<link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
 <body class="{cls}"><a class="skip" href="#main">{t("skip")}</a>
 <header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}<b>Het Werkt MA</b></a>
 <nav class="nav" aria-label="{t("menu")}">{nav}</nav>
@@ -101,7 +101,7 @@ class Site:
 <div class="wrap legal"><span>© 2026 Het Werkt MA</span>{f"<span>KvK {KVK}</span>" if KVK else ""}{f"<span>BTW {BTW}</span>" if BTW else ""}<a href="{s.u("privacy")}">{t("privacy")}</a><a href="{s.u("voorwaarden")}">{t("terms")}</a><a href="{s.u("cookies")}">{t("cookies")}</a></div></footer>
 <a class="wa" href="{s.wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">{WA}</a>
 {s.dialog()}
-<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=21" defer></script>{"".join(f"<script src={s.ab}assets/{k}.js?v=21 defer></script>" for k in s.kit)}</body></html>'''
+<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=24" defer></script>{"".join(f"<script src={s.ab}assets/{k}.js?v=24 defer></script>" for k in s.kit)}</body></html>'''
 
     def dialog(s):
         t = s.t
@@ -259,21 +259,23 @@ def main():
     from foto import Foto
     shutil.rmtree(OUT / "foto", ignore_errors=True)
     for l in LANGS: Foto(l).build()
-    from punt import Punt
-    shutil.rmtree(OUT / "punten", ignore_errors=True)
-    for l in LANGS: Punt(l).build()
+    from punt import Punt, PuntOranje
+    for V in (Punt, PuntOranje):
+        shutil.rmtree(OUT / V.dir, ignore_errors=True)
+        for l in LANGS: V(l).build()
     for f in ("app.js", "foto.js"): shutil.copy(ROOT / "src" / f, OUT / "assets" / f)
     (OUT / "assets/punt.js").write_text((ROOT / "src/punt.js").read_text().replace("/*NL*/[]", (ROOT / "src/nl.json").read_text()))
     for f in ("style.css", "foto.css", "punt.css"): (OUT / "assets" / f).write_text(fluid((ROOT / "src" / f).read_text()))
     (OUT / "assets/icon.svg").write_text(MARK.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ').replace("var(--accent)", "#FF7A1A").replace("var(--on)", "#0B1626"))
+    (OUT / "assets/icon-rood.svg").write_text((OUT / "assets/icon.svg").read_text().replace("#FF7A1A", "#E3172E").replace("#0B1626", "#fff"))
     (OUT / "index.html").write_text('<!doctype html><html lang="nl"><meta charset="utf-8"><title>Het Werkt MA</title><meta name="robots" content="noindex"><script>var l=(navigator.language||"nl").slice(0,2);location.replace((["en","pt","ar"].indexOf(l)<0?"nl":l)+"/"+location.search)</script><meta http-equiv="refresh" content="1;url=nl/"><a href="nl/">Het Werkt MA</a></html>')
-    for d in ("foto", "punten"): (OUT / d / "index.html").write_text((OUT / "index.html").read_text())
+    for d in ("foto", "punten", "punten-oranje"): (OUT / d / "index.html").write_text((OUT / "index.html").read_text())
     n = Site("nl"); n.base = n.ab = "/hetwerktma.nl/" if PREVIEW else "/"; n.slug = "404"
     (OUT / "404.html").write_text(n.p_404())
     (OUT / ".nojekyll").write_text("")
     (OUT / "robots.txt").write_text("User-agent: *\nAllow: /\nSitemap: https://www.hetwerktma.nl/sitemap.xml\n")
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>https://www.hetwerktma.nl/{l}/{q + '/' if q else ''}</loc></url>" for l in LANGS for q in slugs) + "</urlset>")
-    print(len(slugs) * len(LANGS), "pages built, three times: B (drawn), A (photos, /foto/) and C (dots, /punten/)")
+    print(len(slugs) * len(LANGS), "pages built, four times: B (drawn), A (photos, /foto/), C (dots, /punten/) and C in orange (/punten-oranje/)")
 
 
 if __name__ == "__main__":

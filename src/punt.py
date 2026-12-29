@@ -34,3 +34,9 @@ class Punt(Foto):
         h = super().p_home()
         a = h.index('<section class="film">'); z = h.index("</section>", a) + 10
         return h[:a] + s.film() + h[z:]
+
+
+class PuntOranje(Punt):
+    """The same version C, in orange instead of red."""
+    dir = "punten-oranje"
+    cls = "p"

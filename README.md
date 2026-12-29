@@ -12,7 +12,7 @@ Rebuild after a change: run `python3 src/build.py` (only Python is needed).
 
 **Red instead of orange:** add `?kleur=rood` to any address to preview his current brand colour.
 
-**Three versions:** the main address is the drawn version (B), `/foto/` has real photos (A, photos chosen in `src/foto.py`), `/punten/` has the moving dots (C, `src/punt.py`, `src/punt.js`, `src/punt.css`). All three use the same text.
+**Three versions:** the main address is the drawn version (B), `/foto/` has real photos (A, photos chosen in `src/foto.py`), `/punten/` has the moving dots (C, `src/punt.py`, `src/punt.js`, `src/punt.css`). `/punten-oranje/` is the same version C in orange. All use the same text.
 
 ## Before going live on hetwerktma.nl
 1. In `src/content.py`: confirm `KVK`, fill in `BTW`, `[BEWAARTERMIJN]` and the terms.

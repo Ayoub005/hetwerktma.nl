@@ -133,6 +133,27 @@
     return { set: n => { set(n); if (scrollY > 3) to(false); } };
   };
 
+  /* ---- phone, drawn version: one swipe drives the truck to exactly the next sign ---- */
+  const road = $('.ride');
+  if (TOUCH && road) {
+    root.classList.add('ridestep'); const next = road.nextElementSibling, signs = $$('.sign', road), jump = y => scrollTo({ top: y, behavior: 'instant' });
+    const live = () => phone.matches && road.offsetHeight > 0, topY = e => Math.round(e.getBoundingClientRect().top + scrollY), stops = () => [0, ...signs.map(e => topY(e) - Math.round(innerHeight * .13)), topY(next)];
+    let goal = null, glide = 0, x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, mode = 'free', down = false, up = false, lastY = scrollY, timer = 0;
+    const halt = () => { cancelAnimationFrame(glide); glide = 0; };
+    const to = y => { halt(); clearTimeout(timer); goal = y; const from = scrollY, d = y - from; if (Math.abs(d) < 1) return jump(y); const ms = clamp(380 + Math.abs(d) * .62, 420, 1150); let s = 0; const f = t => { s = s || t; const k = clamp((t - s) / ms); jump(k < 1 ? from + d * (k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k)) : y); glide = k < 1 ? requestAnimationFrame(f) : 0; }; glide = requestAnimationFrame(f); };
+    const near = (l, y) => l.reduce((a, v, n) => Math.abs(v - y) < Math.abs(l[a] - y) ? n : a, 0);
+    const swipe = d => { const l = stops(), y = scrollY, at = glide ? near(l, goal) : -1; let n; if (at >= 0) n = at + (d > 0 ? 1 : -1); else if (d > 0) n = l.findIndex(v => v > y + 4); else { n = l.length - 1; while (n > 0 && l[n] >= y - 4) n--; } if (n < 0) n = d > 0 ? l.length - 1 : 0; to(l[Math.min(n, l.length - 1)]); };
+    const start = film => e => { mode = 'free'; if (e.touches.length > 1 || !live()) return; const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = e.timeStamp; dx = dy = 0; mode = film || glide ? 'mine' : Math.abs(scrollY - topY(next)) < 5 ? 'edge' : 'free'; };
+    const move = e => { if (mode === 'free') return; if (e.touches.length > 1) { mode = 'free'; return; } const t = e.touches[0]; dx = t.clientX - x0; dy = t.clientY - y0; if (mode === 'edge') { if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return; if (dy > 0 && dy > Math.abs(dx)) mode = 'mine'; else { mode = 'free'; return; } } if (Math.abs(dx) + Math.abs(dy) > 6 && e.cancelable) e.preventDefault(); if (mode === 'mine' && Math.abs(dy) > 22 && Math.abs(dy) > Math.abs(dx) * .8) { mode = 'done'; swipe(-dy); } };
+    const end = e => { const c = e.changedTouches && e.changedTouches[0]; if (c && mode === 'mine') { dx = c.clientX - x0; dy = c.clientY - y0; } if (mode === 'mine' && e.type === 'touchend' && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) && e.timeStamp - t0 < 500) { if (e.cancelable) e.preventDefault(); swipe(-dy); } mode = 'free'; };
+    [road, next].forEach(n => { n.addEventListener('touchstart', start(n === road), { passive: true }); n.addEventListener('touchmove', move, { passive: false }); n.addEventListener('touchend', end); n.addEventListener('touchcancel', end); });
+    /* arriving any other way (from below, back button): finish at the nearest sign in that direction */
+    const settle = () => { if (down || glide || !live() || document.body.style.overflow === 'hidden') return; const l = stops(), y = scrollY, e = l[l.length - 1]; if (y >= e - 3 || l.some(v => Math.abs(v - y) < 3)) return; to(up ? l.filter(v => v <= y).pop() ?? 0 : l.find(v => v >= y)); }, later = () => { clearTimeout(timer); timer = setTimeout(settle, 120); };
+    addEventListener('touchstart', () => { down = true; clearTimeout(timer); }, { passive: true }); ['touchend', 'touchcancel'].forEach(k => addEventListener(k, e => { down = e.touches.length > 0; later(); }, { passive: true }));
+    addEventListener('scroll', () => { if (scrollY !== lastY) up = scrollY < lastY; lastY = scrollY; if (!glide) later(); }, { passive: true }); addEventListener('resize', () => { if (!glide) later(); });
+    if (next.id) $$(`a[href="#${next.id}"]`).forEach(a => a.addEventListener('click', e => { if (!live()) return; e.preventDefault(); to(topY(next)); }));
+  }
+
   /* ---- reveal and counters ---- */
   if (!calm && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.classList.add('in'); }), { rootMargin: '0px 0px -8% 0px' });
@@ -143,6 +164,7 @@
   } else $$('.seal').forEach(e => e.classList.add('in'));
 
   /* the last section has its own WhatsApp button, so the bubble steps aside */
+  const jobs = $('.sw .deck') || $('.deck'); if (jobs && 'IntersectionObserver' in window) new IntersectionObserver(e => root.classList.toggle('atdeck', e[0].isIntersecting), { threshold: .35 }).observe(jobs);
   const fin = $('.end-cta .row'); if (fin && 'IntersectionObserver' in window) new IntersectionObserver(e => root.classList.toggle('atend', e[0].isIntersecting)).observe(fin);
 
   /* ---- match dialog + confetti ---- */

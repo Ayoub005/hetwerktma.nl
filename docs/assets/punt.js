@@ -109,7 +109,7 @@ gl_PointSize=w.w*(.72+r.y*.62*(1.-u.w*.6))*z*z*(1.+cc*.22+li*1.5);float bg=mix(b
 c=vec3(cc,clamp(.62+p.z*.42+li,.2,1.)*al,bg);}`;
   const FS = `precision mediump float;varying vec3 c;uniform vec3 i,e;uniform float o;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,mix(.32,.42,c.z),d);if(a<.02)discard;vec3 q=mix(i,e,c.x);gl_FragColor=vec4(mix(q,mix(vec3(.04,.063,.09),q,clamp(c.y*1.15,.16,1.)),c.z),a*(c.y<.01?0.:mix(mix(c.y,1.,c.x*.6),1.,c.z))*o);}`;
   const made = {}, get = k => made[k] || (made[k] = shapes[k]());
-  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), red = hex('#D90F28'), red2 = hex('#FF4A5C'), dark = hex('#0C1219'), light = hex('#F4F7FA');
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), rood = root.classList.contains('rood'), red = hex(rood ? '#D90F28' : '#F06400'), red2 = hex(rood ? '#FF4A5C' : '#FF8A2B'), dark = hex('#0C1219'), light = hex('#F4F7FA');
 
   let heroTop = innerHeight * .55, tops = []; const head = $('.top');
   /* how much room a finished shape really takes (measured from its dots, over the whole slow turn) */
@@ -181,7 +181,7 @@ c=vec3(cc,clamp(.62+p.z*.42+li,.2,1.)*al,bg);}`;
         else l.s.draw(fresh ? 'chaos' : ORDER[M.a], ORDER[M.b], fresh ? intro : f, T, V, sway * (1 - home * .4) + (fresh ? (1 - ease(intro)) * 1.4 : 0), night, mouse, look, { still: home > .99, fine: mix(1, .86, home) });
         glass = home > .6; if (seen.home !== home) { seen.home = home; F.box.style.setProperty('--home', home.toFixed(3)); } tone(night, M.a, M.b, dk, y); if (pin) { const on = home > .97 && intro > .8; pin.classList.toggle('on', on); if (on) { const P = place(l.s.cv.clientWidth, l.s.cv.clientHeight, V, 'hero'), a = NLP(HQ), q = V[0] + sway * .6, cy = Math.cos(q), sy = Math.sin(q), cx = Math.cos(V[1]), sx = Math.sin(V[1]), z0 = .2, x1 = a[0] * cy + z0 * sy, z1 = -a[0] * sy + z0 * cy, y1 = a[1] * cx + z1 * sx, k = 4.2 / (4.2 - (-a[1] * sx + z1 * cx)); pin.style.transform = `translate(${(l.s.cv.clientWidth / 2 + P.ox + x1 * P.sc * k).toFixed(1)}px,${(l.s.cv.clientHeight / 2 - P.oy - y1 * P.sc * k).toFixed(1)}px)`; } }
 
-        if (at !== now) { F.box.classList.toggle('flip', now >= 0 && (at % 4 === 0) !== (now % 4 === 0)); now = at; arts.forEach((a, n) => { a.classList.toggle('on', n === at); a.classList.toggle('up', n < at); a.inert = n !== at; }); rail.forEach((r, n) => { r.classList.toggle('at', n === at); n === at ? r.setAttribute('aria-current', 'step') : r.removeAttribute('aria-current'); }); }
+        if (at !== now) { F.box.toggleAttribute('data-dark', at % 4 === 0); F.box.classList.toggle('flip', now >= 0 && (at % 4 === 0) !== (now % 4 === 0)); now = at; arts.forEach((a, n) => { a.classList.toggle('on', n === at); a.classList.toggle('up', n < at); a.inert = n !== at; }); rail.forEach((r, n) => { r.classList.toggle('at', n === at); n === at ? r.setAttribute('aria-current', 'step') : r.removeAttribute('aria-current'); }); }
       } else { const k = l.film ? HERO : l.k, V = VIEW[k]; l.film && k === 'hero' ? l.s.draw(k, k, 1, 0, V, 0, 1, mouse, 'hero', { still: 1, fine: .86 }) : l.s.draw('chaos', k, intro, T, V, sway + (1 - ease(intro)) * 1.1, l.film ? 1 : l.night, mouse, l.film ? 'hero' : l.night ? 'end' : { k, top: l.top, d: 'page' }); }
     }
     if (F && !calm && !F.on) set(head, 1, '#fff', '#0C1219');
