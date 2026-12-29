@@ -145,7 +145,7 @@ gl_Position=vec4(g/h,0.,1.);gl_PointSize=w.w*(.72+r.y*.62)*z*z*(1.+mix(a.w,b.w,t
         const same = M.a === M.b, f = same ? 1 : M.f, e = ease(f), A = VIEW[ORDER[M.a]], B = VIEW[ORDER[M.b]], V = A.map((v, n) => mix(v, B[n], e)), dk = ease(clamp((f - .15) / .6)), night = mix(M.a === 4 ? 1 : 0, M.b === 4 ? 1 : 0, dk);
         l.s.draw(fresh ? 'chaos' : ORDER[M.a], fresh ? 'map' : ORDER[M.b], fresh ? intro : f, T, V, sway + (fresh ? (1 - ease(intro)) * 1.4 : 0), night, mouse); tone(night, M.a, M.b, dk, y);
         if (at !== now) { now = at; arts.forEach((a, n) => { a.classList.toggle('on', n === at); a.classList.toggle('up', n < at); a.inert = n !== at; }); rail.forEach((r, n) => { r.classList.toggle('at', n === at); n === at ? r.setAttribute('aria-current', 'step') : r.removeAttribute('aria-current'); }); }
-      } else { const k = l.film ? 'map' : l.k, V = VIEW[k], away = l.film || l.night || calm ? 0 : clamp((-b.top / b.height - .12) / .8); if (away > 0 && intro >= 1) l.s.draw(k, 'chaos', away, T, V, sway, l.night, mouse, l.film ? '' : l.night ? 'end' : 'page'); else l.s.draw('chaos', k, intro, T, V, sway + (1 - ease(intro)) * 1.1, l.night, mouse, l.film ? '' : l.night ? 'end' : 'page'); }
+      } else { const k = l.film ? 'map' : l.k, V = VIEW[k]; l.s.draw('chaos', k, intro, T, V, sway + (1 - ease(intro)) * 1.1, l.night, mouse, l.film ? '' : l.night ? 'end' : 'page'); }
     }
     if (F && !calm && !F.on) set(head, 1, '#fff', '#0C1219');
     if (any && !calm && !document.hidden) run = requestAnimationFrame(frame); else run = 0;
