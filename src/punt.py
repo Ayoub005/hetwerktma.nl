@@ -23,12 +23,12 @@ class Punt(Foto):
 
     def film(s):
         t = s.t
-        a = f'<article class="on"><h1 class="mega"><span>{t("right1")}</span> <span>{t("right2")}</span></h1><p class="lead">{t("herop")}</p><div class="row">{s.btn("#swipe", t("wantwork"))}{s.btn(s.u("werkgevers"), t("wantstaff"), "ghost")}</div></article>'
+        a = f'<article class="on first"><h1 class="mega"><span>{t("right1")}</span> <span>{t("right2")}</span></h1><p class="lead">{t("herop")}</p><div class="row">{s.btn("#swipe", t("wantwork"))}{s.btn(s.u("werkgevers"), t("wantstaff"), "ghost")}</div></article>'
         for k in B.ORDER:
             slug, clock, _, name, h, p, _w = SECTORS[k]
             a += f'<article><p class="cl"><time>{clock}</time>{s.x(name)}</p><h2 class="mega">{s.x(h)}</h2><p class="lead">{s.x(p)}</p><div class="row">{s.btn(s.u("sectoren/" + slug), t("nvac").format(sum(j[0] == k for j in JOBS)))}</div></article>'
         rail = "".join(f'<li><button data-go="{n}"><span>{nm}</span><time>{c}</time></button></li>' for n, (c, nm) in enumerate([("NL", "Het Werkt MA")] + [(SECTORS[k][1], s.x(SECTORS[k][3])) for k in B.ORDER]))
-        return f'<section class="pf"><div class="pst"><canvas class="dots" data-film aria-hidden="true"></canvas><div class="pt">{a}</div><ol class="rail">{rail}</ol></div></section>'
+        return f'<section class="pf"><div class="pst"><canvas class="dots" data-film aria-hidden="true"></canvas><span class="pin" aria-hidden="true">Lijnden</span><div class="pt">{a}</div><ol class="rail">{rail}</ol></div></section>'
 
     def p_home(s):
         h = super().p_home()

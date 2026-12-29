@@ -96,6 +96,27 @@
   function setup() { size(); scenes.forEach(s => s.top = s.el.getBoundingClientRect().top + scrollY); last = -1; wake(); }
   setup(); addEventListener('scroll', wake, { passive: true }); addEventListener('resize', setup); addEventListener('load', setup);
 
+  /* ---- phone: on the opening film one swipe is exactly one step. The film is one screen high, so it never stops halfway ---- */
+  const TOUCH = matchMedia('(hover:none) and (pointer:coarse)').matches && !calm;
+  window.HWsteps = (el, count, show) => {
+    if (!TOUCH || !el) return null;
+    let i = 0, x0 = 0, y0 = 0, mode = '', down = false, lastY = scrollY, up = false, timer = 0; root.classList.add('step');
+    const set = n => { i = clamp(n, 0, count - 1); show(i); }, leave = () => scrollTo({ top: el.offsetHeight, behavior: 'smooth' });
+    el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; mode = e.touches.length > 1 || scrollY > 4 ? 'free' : ''; }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      if (mode === 'free') return; if (e.touches.length > 1) { mode = 'free'; return; }
+      const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (!mode) { if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return; mode = Math.abs(dx) > Math.abs(dy) * 1.3 || (dy > 0 && i === 0) ? 'free' : 'mine'; if (mode === 'free') return; }
+      if (e.cancelable) e.preventDefault();
+      if (mode === 'mine' && Math.abs(dy) > 22) { mode = 'done'; dy < 0 && i === count - 1 ? leave() : set(i + (dy < 0 ? 1 : -1)); }
+    }, { passive: false });
+    /* between the film and the page below: always land on one of the two */
+    const settle = () => { const y = scrollY, h = el.offsetHeight; if (down || y < 3 || y > h - 3) return; scrollTo({ top: up || y < 30 ? 0 : h, behavior: 'smooth' }); };
+    addEventListener('touchstart', () => { down = true; clearTimeout(timer); }, { passive: true }); ['touchend', 'touchcancel'].forEach(k => addEventListener(k, () => { down = false; clearTimeout(timer); timer = setTimeout(settle, 140); }, { passive: true }));
+    addEventListener('scroll', () => { up = scrollY < lastY; lastY = scrollY; clearTimeout(timer); timer = setTimeout(settle, 140); }, { passive: true });
+    return { set };
+  };
+
   /* ---- reveal and counters ---- */
   if (!calm && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.classList.add('in'); }), { rootMargin: '0px 0px -8% 0px' });

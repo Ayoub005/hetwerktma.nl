@@ -22,14 +22,15 @@
     if (g) G = { top: at(grow), run: grow.offsetHeight - $('.gst', grow).offsetHeight, h: $('.gst', grow).offsetHeight };
     drift.forEach(d => { d.top = at(d.e.parentNode); d.h = d.e.parentNode.offsetHeight; }); last = -1; wake();
   }
+  let stage = 0, from = 0, t1 = -1e4; const st = window.HWsteps && window.HWsteps(film, 5, n => { from = p === null ? 0 : p; stage = n; t1 = performance.now(); wake(); });
   let p = null, shown = -1, now = -1, on = false, idle = 0, last = -1, t0 = 0, sc = null, still = 0;
   const put = (e, y, s) => { e.style.transform = `translate3d(0,${y.toFixed(2)}px,0)` + (s ? ` scale(${s.toFixed(4)})` : ''); };
   function draw(t) {
     const y = scrollY, dt = clamp(t - t0, 4, 50); t0 = t; let busy = y !== last;
     const solid = y > (film && !calm ? film.offsetTop + F + S * .9 : ph ? H * .7 : 10); if (solid !== sc) root.classList.toggle('sc', sc = solid);
     if (film && !calm && y < F + S + 200) {
-      if (busy) still = t; const rest = t - still > 130, goal = rest ? Math.round(clamp(y / F) * 4) / 4 : clamp(y / F); if (p === null) p = goal; p += (goal - p) * (1 - Math.exp(-dt / (rest ? 190 : phone ? 70 : 110))); p = clamp(p); if (Math.abs(goal - p) < .0002) p = goal; else busy = true;
-      const q = p * 4, i = Math.min(3, Math.floor(q)), f = ease(clamp((q - i - .28) / .72)), at = f > .5 ? i + 1 : i;
+      if (st) { const k = clamp((t - t1) / 1000), g = stage / 4; p = from + (g - from) * (k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k)); if (k < 1) busy = true; } else { if (busy) still = t; const rest = t - still > 130, goal = rest ? Math.round(clamp(y / F) * 4) / 4 : clamp(y / F); if (p === null) p = goal; p += (goal - p) * (1 - Math.exp(-dt / (rest ? 190 : phone ? 70 : 110))); p = clamp(p); if (Math.abs(goal - p) < .0002) p = goal; else busy = true; }
+      const q = p * 4, i = Math.min(3, Math.floor(q)), f = st ? q - i : ease(clamp((q - i - .28) / .72)), at = f > .5 ? i + 1 : i;
       fr.forEach((o, n) => {
         const vis = n === i || (n === i + 1 && f > 0); if (vis !== o.on) { o.on = vis; o.e.classList.toggle('on', vis); } if (o.e.inert !== (n !== at)) o.e.inert = n !== at; if (!vis) return;
         if (n === i + 1) { const c = (1 - f) * S; put(o.e, c); put(o.fi, -c * .66, 1.12 - f * .08); put(o.ft, -c); const a = clamp((f - .4) / .42); o.kids.forEach((k, m) => { put(k, (1 - ease(clamp((f - .32 - m * .05) / (.68 - m * .05)))) * (120 + m * 60)); k.style.opacity = a; }); }
@@ -52,7 +53,7 @@
   measure(); addEventListener('scroll', wake, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure);
   if ('ResizeObserver' in window) new ResizeObserver(measure).observe(document.body);
 
-  rail.forEach((b, n) => b.onclick = () => scrollTo({ top: F * n / 4 }));
+  rail.forEach((b, n) => b.onclick = () => st ? st.set(n) : scrollTo({ top: F * n / 4 }));
   if (!calm) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { $$('.shot', e.target).concat(e.target.matches('.shot') ? e.target : []).forEach(s => s.classList.add('in')); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' }); $$('.shot').forEach(e => io.observe(e.parentNode)); }
 
   /* all film photos are ready before you reach them */

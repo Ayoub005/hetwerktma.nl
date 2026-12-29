@@ -2,7 +2,7 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], root = document.documentElement;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
-  const small = Math.min(screen.width, innerWidth) < 760, N = small ? 13000 : 26000, NLD = /*NL*/[];
+  const small = Math.min(screen.width, innerWidth) < 760, N = small ? 21000 : 38000, NLD = /*NL*/[];
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   /* ---- drawing kit: every piece has a weight (how many dots) and gives a random point on itself ---- */
@@ -15,6 +15,11 @@
   const cloud = parts => { const l = parts.flat(3), cum = []; let t = 0; l.forEach(p => cum.push(t += p.w)); const o = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const r = (i + rnd()) / N * t; let a = 0, b = l.length - 1; while (a < b) { const m = a + b >> 1; cum[m] < r ? a = m + 1 : b = m; } o.set(l[a].f(), i * 4); } /* shuffle, so neighbours travel apart */ for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); for (let k = 0; k < 4; k++) { const q = o[i * 4 + k]; o[i * 4 + k] = o[j * 4 + k]; o[j * 4 + k] = q; } } return o; };
   const ink = (w, h, draw, z, sc, k, c) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); draw(g); const d = g.getImageData(0, 0, w, h).data, p = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 128) p.push([x, y]); return { w: k, f: () => { const [x, y] = p[Math.floor(rnd() * p.length)] || [0, 0]; return [...z((x + rnd() - w / 2) * sc, (h / 2 - y + rnd()) * sc), typeof c === 'function' ? c(x, y) : c]; } }; };
 
+  /* the Netherlands: longitude and latitude to the drawing */
+  const NLP = ([a, b], z = 0) => [(a - 5.3) * .612 * .92, (b - 52.15) * .92, z], HQ = [4.76, 52.35], CITIES = [[4.48, 51.92], [5.12, 52.09], [5.48, 51.44], [6.57, 53.22], [5.69, 50.85], [6.89, 52.22], [6.09, 52.51], [3.61, 51.5], [5.8, 53.2]];
+  const SEA = [[5.05, 52.93], [5.41, 53.07], [5.42, 52.95], [5.37, 52.86], [5.7, 52.84], [5.6, 52.75], [5.6, 52.66], [5.83, 52.6], [5.64, 52.6], [5.45, 52.5], [5.15, 52.38], [5.05, 52.35], [5.06, 52.42], [5.09, 52.5], [5.06, 52.63], [5.29, 52.7], [5.11, 52.77], [5.03, 52.92]];
+  const inn = (r, x, y) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+
   const shapes = {
     chaos: () => cloud([{ w: 1, f: () => { const a = rnd() * 6.28, b = Math.acos(rnd() * 2 - 1), r = 1.1 + rnd() * 1.9; return [r * Math.sin(b) * Math.cos(a) * 1.5, r * Math.cos(b), r * Math.sin(b) * Math.sin(a), rnd() < .06 ? 1 : 0]; } }]),
     map: () => {
@@ -26,6 +31,21 @@
       for (const c of to) { const a = P(L), b = P(c), d = len(sub(b, a)); out.push({ w: d * 1.5, f: () => { const t = rnd(), p = add(a, sub(b, a), t); p[2] += Math.sin(t * Math.PI) * d * .42; return [...p, 1]; } }, ring(P(c, .01), .022, X, Y, 1, 2.2)); }
       out.push(ring(P(L, .02), .035, X, Y, 1, 3), ring(P(L, .02), .075, X, Y, 1, 1.6), ring(P(L, .02), .125, X, Y, 1, 1)); return cloud(out);
     },
+    /* the opening: hundreds of little people walk to their place and together they are the Netherlands */
+    hero: () => {
+      const L = HQ, to = CITIES, out = new Float32Array(N * 4), from = new Float32Array(N * 4); const parts = [[], [], [], []]; let bin = 3; const push = (p, w, q) => parts[bin].push([p, w, q || p]);
+      for (const c of to) { const a = NLP(L), b = NLP(c), d = len(sub(b, a)), k = Math.round(d * (small ? 330 : 620)); for (let i = 0; i < k; i++) { const t = i / k, p = add(a, sub(b, a), t); p[2] = .1 + Math.sin(t * Math.PI) * d * .36; push(p, 2 + t * .99); } }
+      bin = 1; const edge = [...NLD, SEA].map(r => r.map((a, i) => [NLP(a), NLP(r[(i + 1) % r.length])])).flat(), tot = edge.reduce((s, [a, b]) => s + len(sub(b, a)), 0); for (const [a, b] of edge) { const k = Math.max(1, Math.round(len(sub(b, a)) / tot * (small ? 2600 : 5200))); for (let i = 0; i < k; i++) push(add(a, sub(b, a), i / k), 0); }
+      /* one person: solid round pieces for head, body and legs. The number tells the shader how big a piece is: 10 = white, 20 = red, plus ten times its width */
+      const gx = small ? .078 : .064, gy = small ? .175 : .135, spots = []; for (let y = 1.3, row = 0; y > -1.35; y -= gy, row++) for (let x = -1.15; x < 1.15; x += gx) { const p = [x + (row % 2) * gx / 2 + (rnd() - .5) * gx * .35, y + (rnd() - .5) * gy * .3, 0], ll = [p[0] / (.612 * .92) + 5.3, p[1] / .92 + 52.15]; if (NLD.some(r => inn(r, ll[0], ll[1])) && !inn(SEA, ll[0], ll[1])) spots.push(p); }
+      bin = 2; spots.sort((p, q) => q[1] - p[1]); const MAN = [[-.075, .05, .13], [.075, .05, .13], [-.075, .13, .13], [.075, .13, .13], [-.075, .21, .135], [.075, .21, .135], [-.075, .29, .14], [.075, .29, .14], [-.07, .38, .17], [.07, .38, .17], [-.085, .47, .19], [.085, .47, .19], [0, .44, .2], [0, .54, .22], [-.1, .56, .2], [.1, .56, .2], [-.115, .645, .2], [.115, .645, .2], [0, .65, .22]];
+      for (const p of spots) { const h = (small ? .165 : .125) * (.9 + rnd() * .2), a = Math.atan2(p[1] - .18, p[0] + .3) + (rnd() - .5) * .9, d = .5 + rnd() * 1.1, hat = rnd() < .3, all = !hat && rnd() < .07, ox = Math.cos(a) * d, oy = Math.sin(a) * d, piece = (u, v, w, red) => push([p[0] + u * h, p[1], p[2] + v * h], (red ? 20 : 10) + w * h * 10, [p[0] + u * h + ox, p[1] + oy, p[2] + v * h]); MAN.forEach(([u, v, w]) => piece(u, v, w, all)); piece(0, .87, .235, all); if (hat) { piece(0, .925, .235, 1); for (const u of [-.13, -.065, 0, .065, .13]) piece(u, .87, .07, 1); } }
+      /* the ground: small dots, so there are enough for the next pictures */
+      bin = 0; let left = N - parts[1].length - parts[2].length - parts[3].length; const G = []; while (G.length < 1500) { const x = 3.3 + rnd() * 4, y = 50.7 + rnd() * 2.9; if (NLD.some(r => inn(r, x, y)) && !inn(SEA, x, y)) G.push(NLP([x, y])); } for (; left > 0; left--) { const g = G[Math.floor(rnd() * G.length)]; push([g[0] + (rnd() - .5) * .05, g[1] + (rnd() - .5) * .05, 0], 0); }
+      parts.flat().slice(0, N).forEach(([p, w, q], n) => { out.set([...p, w], n * 4); from.set([...q, w], n * 4); });
+      made.herofrom = from; return out;
+    },
+    herofrom: () => { get('hero'); return made.herofrom; },
     truck: () => {
       const wheel = (x, z) => [ring([x, -.42, z], .15, X, Y, 0, 3.4), ring([x, -.42, z], .135, X, Y, 0, 2), ring([x, -.42, z], .06, X, Y, 0, 2.4)], b = [box(-1.3, -.24, -.26, .52, .62, .26, 0, 1.7, .5), face([-1.3, -.24, .262], [1.82, 0, 0], [0, .1, 0], 1, 6), box(-1.3, -.32, -.24, .95, -.24, .24, 0, .6, .5)];
       /* cab with a sloping windscreen */ const c = [[.6, -.28], [1.12, -.28], [1.12, .06], [.98, .44], [.6, .44]]; for (let i = 0; i < 5; i++) { const p = c[i], q = c[(i + 1) % 5]; for (const z of [-.25, .25]) b.push(line([...p, z], [...q, z], 0, 2)); b.push(line([...p, -.25], [...p, .25], 0, 1.4), face([...p, -.25], [q[0] - p[0], q[1] - p[1], 0], [0, 0, .5], 0, i === 2 ? .2 : .9)); }
@@ -73,21 +93,29 @@
     }
   };
   /* turn (radians) and tilt per shape */
-  const VIEW = { chaos: [0, 0, 1, 0, 0], map: [.16, .5, .88, .06, .03], truck: [-.5, -.2, .9, .12, .06], crane: [.34, -.14, .95, .12, -.04], office: [-.5, -.14, .95, -.14, .02], tower: [.26, -.12, 1, .04, -.08], ma: [-.3, -.08, 1, 0, 0], mist: [0, 0, 1, 0, 0], check: [-.2, -.06, .95, 0, 0], plane: [-.35, -.3, .95, 0, 0], badge: [-.38, -.1, 1, 0, 0], team: [-.22, -.14, .95, 0, .05] };
+  const VIEW = { chaos: [0, 0, 1, 0, 0], map: [.16, .5, .88, .06, .03], hero: [.12, .84, 1, 0, 0], fly: [-1, 1.36, 3.4, -.2, -.75], truck: [-.5, -.2, .9, .12, .06], crane: [.34, -.14, .95, .12, -.04], office: [-.5, -.14, .95, -.14, .02], tower: [.26, -.12, 1, .04, -.08], ma: [-.3, -.08, 1, 0, 0], mist: [0, 0, 1, 0, 0], check: [-.2, -.06, .95, 0, 0], plane: [-.35, -.3, .95, 0, 0], badge: [-.38, -.1, 1, 0, 0], team: [-.22, -.14, .95, 0, .05] };
 
-  const VS = `attribute vec4 a,b,r;uniform vec4 u,v;uniform vec4 w;uniform vec4 m;uniform vec2 h;varying vec2 c;
-void main(){float d=r.w*.42,t=smoothstep(d,d+.58,u.x),s=sin(t*3.14159);vec3 p=mix(a.xyz,b.xyz,t);
+  const VS = `attribute vec4 a,b,r;uniform vec4 u,v;uniform vec4 w;uniform vec4 m;uniform vec2 h;varying vec3 c;
+float big(float w){return step(9.5,w);}float acc(float w){return w>9.5?step(19.5,w):min(w,1.);}
+void main(){float d=r.w*.42,t=smoothstep(d,d+.58,u.x),s=sin(t*3.14159);
+if(u.w>.5){d=length(b.xy-vec2(-.304,.184))*.2+fract(floor(b.y*400.)*.137)*.12;t=smoothstep(d,d+.46,u.x);s=0.;}
+vec3 p=mix(a.xyz,b.xyz,t);if(u.w>.5)p.z+=abs(sin(u.y*8.+b.y*90.))*.02*(1.-t);
 p+=(r.xyz-.5)*s*vec3(1.5,1.2,1.5);float q=s*1.1*(r.x-.5);p.xz=mat2(cos(q),-sin(q),sin(q),cos(q))*p.xz;
-p+=.0065*sin(u.y*vec3(1.1,.9,1.3)+r.xyz*40.);
+p+=v.z*sin(u.y*vec3(1.1,.9,1.3)+r.xyz*40.);
 float y=v.x,x=v.y;p.xz=mat2(cos(y),-sin(y),sin(y),cos(y))*p.xz;p.yz=mat2(cos(x),-sin(x),sin(x),cos(x))*p.yz;
 float z=4.2/(4.2-p.z);vec2 g=w.xy+p.xy*w.z*z;vec2 k=g-m.xy;float l=length(k);g+=k/max(l,1.)*m.z*exp(-l*l/(m.w*m.w));
-gl_Position=vec4(g/h,0.,1.);gl_PointSize=w.w*(.72+r.y*.62)*z*z*(1.+mix(a.w,b.w,t)*.22);c=vec2(mix(a.w,b.w,t),clamp(.62+p.z*.42,.2,1.));}`;
-  const FS = `precision mediump float;varying vec2 c;uniform vec3 i,e;uniform float o;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.32,d);if(a<.02)discard;gl_FragColor=vec4(mix(i,e,c.x),a*mix(c.y,1.,c.x*.6)*o);}`;
+gl_Position=vec4(g/h,0.,1.);float A=acc(a.w),B=acc(b.w),cc=mix(A,B,t),k1=(a.w>1.5&&a.w<9.)?a.w-2.:(b.w>1.5&&b.w<9.)?b.w-2.:-1.,li=0.,al=1.;if(k1>=0.){li=smoothstep(.8,1.,fract(k1-u.y*.34));al=step(k1,u.z);li*=al;}
+gl_PointSize=w.w*(.72+r.y*.62*(1.-u.w*.6))*z*z*(1.+cc*.22+li*1.5);float bg=mix(big(a.w),big(b.w),t);if(bg>0.){float dm=mod(a.w>9.5?a.w:b.w,10.)*.1;gl_PointSize=mix(gl_PointSize,dm*w.z*z*1.08,bg);}
+c=vec3(cc,clamp(.62+p.z*.42+li,.2,1.)*al,bg);}`;
+  const FS = `precision mediump float;varying vec3 c;uniform vec3 i,e;uniform float o;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,mix(.32,.42,c.z),d);if(a<.02)discard;vec3 q=mix(i,e,c.x);gl_FragColor=vec4(mix(q,mix(vec3(.04,.063,.09),q,clamp(c.y*1.15,.16,1.)),c.z),a*(c.y<.01?0.:mix(mix(c.y,1.,c.x*.6),1.,c.z))*o);}`;
   const made = {}, get = k => made[k] || (made[k] = shapes[k]());
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), red = hex('#D90F28'), red2 = hex('#FF4A5C'), dark = hex('#0C1219'), light = hex('#F4F7FA');
 
+  let heroTop = innerHeight * .55;
   /* where the shape stands: beside the text, or above it on upright screens */
-  const place = (W, H, V, look) => { if (look === 'form') { const b = Math.min(W * .4, H * .43); return { sc: b * V[2], ox: V[3] * b, oy: V[4] * b }; } const up = W < H, rtl = root.dir === 'rtl' ? -1 : 1, low = H < 520, base = (up ? Math.min(W * .37, H * .2) : Math.min(W * .2, H * (low ? .35 : .38))) * (look && !up ? .86 : 1); return { sc: base * V[2], ox: (up ? 0 : W * .245 * rtl) + V[3] * base, oy: (up ? H * (look === 'page' ? .17 : .2) : look === 'page' ? -H * .05 : 0) + V[4] * base }; };
+  const place = (W, H, V, look) => { if (look && look.a !== undefined) { const p = place(W, H, V, look.a), q = place(W, H, V, look.b); return { sc: mix(p.sc, q.sc, look.t), ox: mix(p.ox, q.ox, look.t), oy: mix(p.oy, q.oy, look.t) }; }
+    if (look === 'hero') { const up = W < H, r = root.dir === 'rtl' ? -1 : 1, room = Math.max(150, heroTop - 74), b = up ? Math.min(W * .4, room / 2.15) : Math.min(W * .29, H * .49); return { sc: b * V[2], ox: (up ? W * .02 * r : W * .225 * r) + V[3] * b, oy: (up ? H / 2 - 74 - room * .54 : H * .085) + V[4] * b }; }
+    if (look === 'form') { const b = Math.min(W * .4, H * .43); return { sc: b * V[2], ox: V[3] * b, oy: V[4] * b }; } const up = W < H, rtl = root.dir === 'rtl' ? -1 : 1, low = H < 520, base = (up ? Math.min(W * .37, H * .2) : Math.min(W * .2, H * (low ? .35 : .38))) * (look && !up ? .86 : 1); return { sc: base * V[2], ox: (up ? 0 : W * .245 * rtl) + V[3] * base, oy: (up ? H * (look === 'page' ? .17 : .2) : look === 'page' ? -H * .05 : 0) + V[4] * base }; };
   /* a canvas that tried WebGL cannot switch, so it is replaced by a new one */
   const fresh2d = cv => { const n = cv.cloneNode(); cv.replaceWith(n); return n; };
 
@@ -98,16 +126,16 @@ gl_Position=vec4(g/h,0.,1.);gl_PointSize=w.w*(.72+r.y*.62)*z*z*(1.+mix(a.w,b.w,t
     const put = d => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); return b; }, bind = (n, b) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(A[n]); gl.vertexAttribPointer(A[n], 4, gl.FLOAT, false, 0, 0); };
     bind(2, put(Float32Array.from({ length: N * 4 }, rnd))); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); let was = '', W = 0, H = 0, D = 1;
     return { cv, buffer: k => buf[k] || (buf[k] = put(get(k))), size() { W = cv.clientWidth; H = cv.clientHeight; D = Math.min(devicePixelRatio || 1, small ? 2 : 1.6); const w = Math.round(W * D), h = Math.round(H * D); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); } },
-      draw(ka, kb, f, time, V, turn, night, mouse, look) {
+      draw(ka, kb, f, time, V, turn, night, mouse, look, x = {}) {
         const s = ka + kb; if (s !== was) { bind(0, this.buffer(ka)); bind(1, this.buffer(kb)); was = s; } const { sc, ox, oy } = place(W, H, V, look);
-        gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform4f(U.u, f, time, 0, 0); gl.uniform4f(U.v, V[0] + turn, V[1], 0, 0); gl.uniform4f(U.w, ox * D, oy * D, sc * D, clamp(sc / 120, 1.15, 3.4) * D); gl.uniform4f(U.m, (mouse[0] - W / 2) * D, (H / 2 - mouse[1]) * D, mouse[2] * D, 95 * D); gl.uniform2f(U.h, W * D / 2, H * D / 2);
+        gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform4f(U.u, f, time, x.grow === undefined ? 1 : x.grow, x.walk || 0); gl.uniform4f(U.v, V[0] + turn, V[1], x.still ? .0012 : .0065, 0); gl.uniform4f(U.w, ox * D, oy * D, sc * D, clamp(sc / 120, 1.15, x.big ? mix(3.4, 7, x.big) : 3.4) * (x.fine || 1) * D); gl.uniform4f(U.m, (mouse[0] - W / 2) * D, (H / 2 - mouse[1]) * D, mouse[2] * D, 95 * D); gl.uniform2f(U.h, W * D / 2, H * D / 2);
         gl.uniform3fv(U.i, dark.map((v, n) => mix(v, light[n], night))); gl.uniform3fv(U.e, red.map((v, n) => mix(v, red2[n], night))); gl.uniform1f(U.o, 1); gl.drawArrays(gl.POINTS, 0, N); } };
   }
 
   /* devices without WebGL: the same film with fewer dots, drawn the simple way */
   function plain(cv) {
     const g = cv.getContext('2d'); if (!g) return null; const M = small ? 3800 : 6500, r = Float32Array.from({ length: M * 4 }, rnd), css = c => `rgb(${c.map(v => Math.round(v * 255))})`; let W = 0, H = 0, D = 1;
-    return { cv, buffer: get, size() { W = cv.clientWidth; H = cv.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5); const w = Math.round(W * D), h = Math.round(H * D); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } },
+    return { cv, plain: true, buffer: get, size() { W = cv.clientWidth; H = cv.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5); const w = Math.round(W * D), h = Math.round(H * D); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } },
       draw(ka, kb, f, time, V, turn, night, mouse, look) {
         const A = get(ka), B = get(kb), P = place(W, H, V, look), cy = Math.cos(V[0] + turn), sy = Math.sin(V[0] + turn), cx = Math.cos(V[1]), sx = Math.sin(V[1]), size = clamp(P.sc / 95, 1.3, 3.6);
         g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
@@ -120,32 +148,35 @@ gl_Position=vec4(g/h,0.,1.);gl_PointSize=w.w*(.72+r.y*.62)*z*z*(1.+mix(a.w,b.w,t
   const list = $$('.dots').map(cv => { const s = stage(cv) || plain(cv.isConnected ? fresh2d(cv) : cv); if (!s) return null; const film = cv.hasAttribute('data-film'); cv = s.cv; return { s, film, k: cv.dataset.shape, night: cv.hasAttribute('data-night') ? 1 : 0, box: cv.parentNode, form: cv.hasAttribute('data-form') ? $('form', cv.closest('section')) : null, to: 0, done: false, t0: 0, seen: false, p: null }; }).filter(Boolean); if (!list.length) return;
   root.classList.add('gl');
   list.forEach(l => { if (!l.form) return; const now = () => parseFloat(l.form.style.getPropertyValue('--fp')) || 0; l.to = now(); l.form.addEventListener('fill', e => { l.to = e.detail; l.done = false; go(); }); l.form.addEventListener('done', () => { l.done = true; go(); }); });
-  const F = list.find(l => l.film), arts = $$('.pf article'), rail = $$('.pf .rail button'), ORDER = ['map', 'truck', 'crane', 'office', 'tower'], BG = ['#FFFFFF', '#F6EFE8', '#EDF1F4', '#E4DCD6', '#0C1219'].map(hex);
+  const F = list.find(l => l.film), arts = $$('.pf article'), rail = $$('.pf .rail button'), HERO = F && !F.s.plain ? 'hero' : 'map', ORDER = [HERO, 'truck', 'crane', 'office', 'tower'], BG = ['#0A1017', '#F6EFE8', '#EDF1F4', '#E4DCD6', '#0C1219'].map(hex);
   let run = 0, now = -1, m = [0, 0, 0], goal = [0, 0, 0], last = 0; const inEl = $('.pf');
   if (matchMedia('(hover:hover)').matches && !calm) { addEventListener('pointermove', e => { goal = [e.clientX, e.clientY, 34]; }, { passive: true }); document.addEventListener('pointerleave', () => goal[2] = 0); }
-  const measure = () => { list.forEach(l => { l.s.size(); }); if (F) F.run = inEl.offsetHeight - F.box.offsetHeight; go(); };
+  const measure = () => { list.forEach(l => { l.s.size(); }); if (arts[0]) { let t = 0, e = $('h1', arts[0]); for (; e && e !== F?.box && e !== inEl; e = e.offsetParent) t += e.offsetTop; if (t) heroTop = t; } if (F) F.run = inEl.offsetHeight - F.box.offsetHeight; go(); };
   const head = $('.top'), seen = [];
   const set = (e, k, a, b) => { const v = a + b; if (seen[k] !== v) { seen[k] = v; e.style.setProperty('--hb', a); e.style.setProperty('--hf', b); } };
-  const paint = (a, b, past) => { set(F.box, 0, a, b); past ? set(head, 1, '#fff', '#0C1219') : set(head, 1, a, b); };
-  const M = { a: 0, b: 0, f: 1 };
+  const paint = (a, b, past) => { set(F.box, 0, a, b); past ? set(head, 1, '#fff', '#0C1219') : set(head, 1, glass ? '#0A101700' : a, b); }; let glass = true;
+  const M = { a: 0, b: 0, f: 1 }, pin = $('.pin'); let step = 0; const st = window.HWsteps && window.HWsteps(inEl, 5, n => { step = n; go(); });
   function tone(n, i, j, t, y) { const c = BG[i].map((v, k) => mix(v, BG[j][k], t)); paint(`rgb(${c.map(v => Math.round(v * 255))})`, n > .5 ? '#fff' : '#0C1219', y > F.run + F.box.offsetHeight * .9); }
   function frame(t) {
     const dt = clamp(t - last, 4, 50) / 1000; last = t; const T = calm ? 0 : t / 1000, y = scrollY; let any = false; for (let k = 0; k < 3; k++) m[k] += (goal[k] - m[k]) * (1 - Math.exp(-dt * 9));
     for (const l of list) {
-      if (!l.on) continue; any = true; if (!l.t0) l.t0 = t; const intro = calm ? 1 : clamp((t - l.t0) / (l.film ? 2300 : 1900));
+      if (!l.on) continue; any = true; if (!l.t0) l.t0 = t; const intro = calm ? 1 : clamp((t - l.t0) / (l.film ? HERO === 'hero' ? 5200 : 2300 : 1900));
       const b = l.s.cv.getBoundingClientRect(), mouse = [m[0] - b.left, m[1] - b.top, m[2]], sway = Math.sin(T * .34) * .16 + (m[2] ? (m[0] / innerWidth - .5) * .22 : 0);
       if (l.form) {
         l.p = (l.p || 0) + (l.to - (l.p || 0)) * (calm ? 1 : 1 - Math.exp(-dt * 4)); l.d = clamp((l.d || 0) + (l.done ? 1 : -1) * dt / (calm ? .001 : 1.3)); const V = VIEW[l.k], C = VIEW.check;
         l.d > 0 ? l.s.draw(l.k, 'check', l.d, T, V.map((v, n) => mix(v, C[n], ease(l.d))), sway, 0, mouse, 'form') : l.s.draw('mist', l.k, .3 + l.p * .7, T, V, sway + (1 - l.p) * .5, 0, mouse, 'form');
       } else if (l.film && !calm) {
-        const at = Math.round(clamp(y / l.run) * 4 + (now < 0 ? 0 : clamp(now - clamp(y / l.run) * 4, -.5, .5) * -.36)), fresh = intro < 1 && at === 0 && M.a === 0;
+        const at = st ? step : Math.round(clamp(y / l.run) * 4 + (now < 0 ? 0 : clamp(now - clamp(y / l.run) * 4, -.5, .5) * -.36)), fresh = intro < 1 && at === 0 && M.a === 0 && M.b === 0, lit = clamp((intro - .7) / .3);
         if (now < 0) { M.a = M.b = at; M.f = 1; }
         if (M.f >= 1 && M.b !== at) { M.a = M.b; M.b = at; M.f = 0; } else if (M.f <= 0 && M.a !== at) { M.b = at; M.f = 0; }
         const back = at === M.a, hurry = at !== M.a && at !== M.b; if (M.a !== M.b) { M.f = clamp(M.f + (back ? -1 : 1) * dt / (hurry ? .42 : 1.15)); if (back && M.f <= 0) { M.b = M.a; M.f = 1; } }
-        const same = M.a === M.b, f = same ? 1 : M.f, e = ease(f), A = VIEW[ORDER[M.a]], B = VIEW[ORDER[M.b]], V = A.map((v, n) => mix(v, B[n], e)), dk = ease(clamp((f - .15) / .6)), night = mix(M.a === 4 ? 1 : 0, M.b === 4 ? 1 : 0, dk);
-        l.s.draw(fresh ? 'chaos' : ORDER[M.a], fresh ? 'map' : ORDER[M.b], fresh ? intro : f, T, V, sway + (fresh ? (1 - ease(intro)) * 1.4 : 0), night, mouse); tone(night, M.a, M.b, dk, y);
+        const same = M.a === M.b, f = same ? 1 : M.f, e = ease(f), A = VIEW[ORDER[M.a]], B = VIEW[ORDER[M.b]], V = A.map((v, n) => mix(v, B[n], e)), dk = ease(clamp((f - .15) / .6)), night = mix(M.a % 4 ? 0 : 1, M.b % 4 ? 0 : 1, dk), home = mix(M.a ? 0 : 1, M.b ? 0 : 1, e), look = { a: M.a ? '' : 'hero', b: M.b ? '' : 'hero', t: e };
+        if (fresh && HERO === 'hero') { const c = 1 - Math.pow(1 - clamp(intro / .86), 3), s = c * c * (3 - 2 * c), W = VIEW.fly.map((v, n) => n === 2 ? v * Math.pow(VIEW.hero[2] / v, s) : mix(v, VIEW.hero[n], n === 1 ? s : c)); l.s.draw('herofrom', 'hero', clamp(intro / .74), T, W, sway * c * .6, 1, mouse, 'hero', { walk: 1, grow: lit, still: 1, big: 1 - s, fine: .86 }); }
+        else l.s.draw(fresh ? 'chaos' : ORDER[M.a], ORDER[M.b], fresh ? intro : f, T, V, sway * (1 - home * .4) + (fresh ? (1 - ease(intro)) * 1.4 : 0), night, mouse, look, { still: home > .99, fine: mix(1, .86, home) });
+        glass = home > .6; tone(night, M.a, M.b, dk, y); if (pin) { const on = home > .97 && intro > .8; pin.classList.toggle('on', on); if (on) { const P = place(l.s.cv.clientWidth, l.s.cv.clientHeight, V, 'hero'), a = NLP(HQ), q = V[0] + sway * .6, cy = Math.cos(q), sy = Math.sin(q), cx = Math.cos(V[1]), sx = Math.sin(V[1]), z0 = .2, x1 = a[0] * cy + z0 * sy, z1 = -a[0] * sy + z0 * cy, y1 = a[1] * cx + z1 * sx, k = 4.2 / (4.2 - (-a[1] * sx + z1 * cx)); pin.style.transform = `translate(${(l.s.cv.clientWidth / 2 + P.ox + x1 * P.sc * k).toFixed(1)}px,${(l.s.cv.clientHeight / 2 - P.oy - y1 * P.sc * k).toFixed(1)}px)`; } }
+
         if (at !== now) { now = at; arts.forEach((a, n) => { a.classList.toggle('on', n === at); a.classList.toggle('up', n < at); a.inert = n !== at; }); rail.forEach((r, n) => { r.classList.toggle('at', n === at); n === at ? r.setAttribute('aria-current', 'step') : r.removeAttribute('aria-current'); }); }
-      } else { const k = l.film ? 'map' : l.k, V = VIEW[k]; l.s.draw('chaos', k, intro, T, V, sway + (1 - ease(intro)) * 1.1, l.night, mouse, l.film ? '' : l.night ? 'end' : 'page'); }
+      } else { const k = l.film ? HERO : l.k, V = VIEW[k]; l.film && k === 'hero' ? l.s.draw(k, k, 1, 0, V, 0, 1, mouse, 'hero', { still: 1, fine: .86 }) : l.s.draw('chaos', k, intro, T, V, sway + (1 - ease(intro)) * 1.1, l.film ? 1 : l.night, mouse, l.film ? 'hero' : l.night ? 'end' : 'page'); }
     }
     if (F && !calm && !F.on) set(head, 1, '#fff', '#0C1219');
     if (any && !calm && !document.hidden) run = requestAnimationFrame(frame); else run = 0;
@@ -153,7 +184,7 @@ gl_Position=vec4(g/h,0.,1.);gl_PointSize=w.w*(.72+r.y*.62)*z*z*(1.+mix(a.w,b.w,t
   function go() { if (!run) { last = performance.now(); run = requestAnimationFrame(frame); } }
   const io = new IntersectionObserver(es => { es.forEach(e => { const l = list.find(l => l.s.cv === e.target); l.on = e.isIntersecting; }); go(); }, { rootMargin: '60px' }); list.forEach(l => io.observe(l.s.cv));
   addEventListener('scroll', go, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure); document.addEventListener('visibilitychange', go); measure();
-  rail.forEach((b, n) => b.onclick = () => scrollTo({ top: F.run * n / 4 }));
+  rail.forEach((b, n) => b.onclick = () => st ? st.set(n) : scrollTo({ top: F.run * n / 4 }));
   /* prepare the next shapes in quiet moments, and redraw the lettering once the font is ready */
   if (F) { const q = [...ORDER]; const next = () => { const k = q.shift(); if (k) { F.s.buffer(k); (window.requestIdleCallback || setTimeout)(next); } }; (document.fonts ? document.fonts.load('900 54px Archivo') : Promise.resolve()).then(() => setTimeout(next, 300)); }
 })();
