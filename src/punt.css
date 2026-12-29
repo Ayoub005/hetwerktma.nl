@@ -53,3 +53,5 @@ section.pfh{position:relative;padding:0;overflow:hidden;background:var(--paper);
 .gl.live .pf .first::before{display:none}.gl.live .pst::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:var(--home,1);background:linear-gradient(#0A101700 34%,#0A1017b8 72%,#0A1017f2),linear-gradient(90deg,#0A1017 8%,#0A1017c9 44%,#0A101700 68%)}[dir=rtl].gl.live .pst::before{background:linear-gradient(#0A101700 34%,#0A1017b8 72%,#0A1017f2),linear-gradient(-90deg,#0A1017 8%,#0A1017c9 44%,#0A101700 68%)}
 @media(max-aspect-ratio:1/1){.gl.live .pst::before{background:linear-gradient(#0A101700 44%,#0A1017c4 66%,#0A1017)!important}}
 .gl.live .pst.flip article.on>*{transition-delay:.5s!important}
+@media(max-aspect-ratio:1/1){.pf .cl{align-items:baseline;line-height:1.3}}@media(max-width:560px){.pf .cl{font-size:min(1.06rem,4.15vw)}}
+@media(max-width:340px){[dir=rtl] .pf .first .mega{font-size:1.75rem}}

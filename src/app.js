@@ -142,6 +142,9 @@
     $$('[data-n]').forEach(e => co.observe(e));
   } else $$('.seal').forEach(e => e.classList.add('in'));
 
+  /* the last section has its own WhatsApp button, so the bubble steps aside */
+  const fin = $('.end-cta .row'); if (fin && 'IntersectionObserver' in window) new IntersectionObserver(e => root.classList.toggle('atend', e[0].isIntersecting)).observe(fin);
+
   /* ---- match dialog + confetti ---- */
   const dlg = $('.match');
   function openMatch(name, party) { $('.mj', dlg).textContent = name; $('[name=job]', dlg).value = name; $('.ok', dlg).textContent = ''; dlg.showModal();  }

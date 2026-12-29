@@ -111,10 +111,15 @@ c=vec3(cc,clamp(.62+p.z*.42+li,.2,1.)*al,bg);}`;
   const made = {}, get = k => made[k] || (made[k] = shapes[k]());
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), red = hex('#D90F28'), red2 = hex('#FF4A5C'), dark = hex('#0C1219'), light = hex('#F4F7FA');
 
-  let heroTop = innerHeight * .55;
+  let heroTop = innerHeight * .55, tops = []; const head = $('.top');
+  /* how much room a finished shape really takes (measured from its dots, over the whole slow turn) */
+  const sizes = {}, extent = k => sizes[k] || (sizes[k] = (() => { const d = get(k), V = VIEW[k], xs = [], ys = [], cx = Math.cos(V[1]), sx = Math.sin(V[1]); for (const s of [-.16, 0, .16]) { const cy = Math.cos(V[0] + s), sy = Math.sin(V[0] + s); for (let i = 0; i < d.length; i += 28) { const x = d[i] * cy + d[i + 2] * sy, z = -d[i] * sy + d[i + 2] * cy, k2 = 4.2 / (4.2 - (-d[i + 1] * sx + z * cx)); xs.push(x * k2); ys.push((d[i + 1] * cx + z * sx) * k2); } } const at = (a, q) => a[Math.floor((a.length - 1) * q)]; xs.sort((a, b) => a - b); ys.sort((a, b) => a - b); return [at(xs, .03), at(xs, .97), at(ys, 0), at(ys, .999)]; })());
+  const topOf = (e, end) => { let y = 0; for (; e && e !== end; e = e.offsetParent) y += e.offsetTop; return y; };
   /* where the shape stands: beside the text, or above it on upright screens */
   const place = (W, H, V, look) => { if (look && look.a !== undefined) { const p = place(W, H, V, look.a), q = place(W, H, V, look.b); return { sc: mix(p.sc, q.sc, look.t), ox: mix(p.ox, q.ox, look.t), oy: mix(p.oy, q.oy, look.t) }; }
-    if (look === 'hero') { const up = W < H, r = root.dir === 'rtl' ? -1 : 1, room = Math.max(150, heroTop - 74), b = up ? Math.min(W * .4, room / 2.15) : Math.min(W * .29, H * .49); return { sc: b * V[2], ox: (up ? W * .02 * r : W * .225 * r) + V[3] * b, oy: (up ? H / 2 - 74 - room * .54 : H * .085) + V[4] * b }; }
+    /* upright screens: exactly between the menu bar and the first line of text, however long that text is */
+    if (look && look.k) { if (W >= H || !look.top) return place(W, H, V, look.d); const [x0, x1, y0, y1] = extent(look.k), T = head.offsetHeight + 4, room = Math.max(90, look.top - 16 - T), sc = Math.min(Math.min(W * .4, H * .23), room / (y1 - y0), W * .9 / (x1 - x0)); return { sc, ox: -(x0 + x1) / 2 * sc, oy: H / 2 - T - room / 2 - (y0 + y1) / 2 * sc }; }
+    if (look === 'hero') { const up = W < H, r = root.dir === 'rtl' ? -1 : 1, room = Math.max(70, heroTop - 74), b = up ? Math.min(W * .4, room / 2.42) : Math.min(W * .29, H * .49); return { sc: b * V[2], ox: (up ? W * .02 * r : W * .225 * r) + V[3] * b, oy: (up ? H / 2 - 74 - room * .5 : H * .085) + V[4] * b }; }
     if (look === 'form') { const b = Math.min(W * .4, H * .43); return { sc: b * V[2], ox: V[3] * b, oy: V[4] * b }; } const up = W < H, rtl = root.dir === 'rtl' ? -1 : 1, low = H < 520, base = (up ? Math.min(W * .37, H * .2) : Math.min(W * .2, H * (low ? .35 : .38))) * (look && !up ? .86 : 1); return { sc: base * V[2], ox: (up ? 0 : W * .245 * rtl) + V[3] * base, oy: (up ? H * (look === 'page' ? .17 : .2) : look === 'page' ? -H * .05 : 0) + V[4] * base }; };
   /* a canvas that tried WebGL cannot switch, so it is replaced by a new one */
   const fresh2d = cv => { const n = cv.cloneNode(); cv.replaceWith(n); return n; };
@@ -151,8 +156,8 @@ c=vec3(cc,clamp(.62+p.z*.42+li,.2,1.)*al,bg);}`;
   const F = list.find(l => l.film), arts = $$('.pf article'), rail = $$('.pf .rail button'), HERO = F && !F.s.plain ? 'hero' : 'map', ORDER = [HERO, 'truck', 'crane', 'office', 'tower'], BG = ['#0A1017', '#F6EFE8', '#EDF1F4', '#E4DCD6', '#0C1219'].map(hex);
   let run = 0, now = -1, m = [0, 0, 0], goal = [0, 0, 0], last = 0; const inEl = $('.pf');
   if (matchMedia('(hover:hover)').matches && !calm) { addEventListener('pointermove', e => { goal = [e.clientX, e.clientY, 34]; }, { passive: true }); document.addEventListener('pointerleave', () => goal[2] = 0); }
-  const measure = () => { list.forEach(l => { l.s.size(); }); if (arts[0]) { let t = 0, e = $('h1', arts[0]); for (; e && e !== F?.box && e !== inEl; e = e.offsetParent) t += e.offsetTop; if (t) heroTop = t; } if (F) F.run = inEl.offsetHeight - F.box.offsetHeight; go(); };
-  const head = $('.top'), seen = [];
+  const measure = () => { list.forEach(l => { l.s.size(); }); if (arts[0] && F) { tops = arts.map(a => topOf(a.firstElementChild, F.box)); heroTop = tops[0] || heroTop; } list.forEach(l => { const e = !l.film && !l.form && !l.night && $('.pht', l.box); l.top = e ? topOf(e.firstElementChild, l.box) : 0; }); if (F) F.run = inEl.offsetHeight - F.box.offsetHeight; go(); };
+  const seen = [];
   const set = (e, k, a, b) => { const v = a + b; if (seen[k] !== v) { seen[k] = v; e.style.setProperty('--hb', a); e.style.setProperty('--hf', b); } };
   const paint = (a, b, past) => { set(F.box, 0, a, b); past ? set(head, 1, '#fff', '#0C1219') : set(head, 1, glass ? '#0A101700' : a, b); }; let glass = true;
   const M = { a: 0, b: 0, f: 1 }, pin = $('.pin'); let step = 0; const st = window.HWsteps && window.HWsteps(inEl, 5, n => { step = n; go(); });
@@ -171,20 +176,20 @@ c=vec3(cc,clamp(.62+p.z*.42+li,.2,1.)*al,bg);}`;
         const wait = HERO === 'hero' && at !== 0 && intro < 1 && !M.a && !M.b; if (wait) l.t0 -= dt * 9000;
         if (wait) M.f = 1; else if (M.f >= 1 && M.b !== at) { M.a = M.b; M.b = at; M.f = 0; } else if (M.f <= 0 && M.a !== at) { M.b = at; M.f = 0; }
         const back = at === M.a, hurry = at !== M.a && at !== M.b; if (M.a !== M.b) { M.f = clamp(M.f + (back ? -1 : 1) * dt / (hurry ? .42 : 1.15)); if (back && M.f <= 0) { M.b = M.a; M.f = 1; } }
-        const same = M.a === M.b, f = same ? 1 : M.f, e = ease(f), A = VIEW[ORDER[M.a]], B = VIEW[ORDER[M.b]], V = A.map((v, n) => mix(v, B[n], e)), dk = ease(clamp((f - .15) / .6)), night = mix(M.a % 4 ? 0 : 1, M.b % 4 ? 0 : 1, dk), home = mix(M.a ? 0 : 1, M.b ? 0 : 1, e), look = { a: M.a ? '' : 'hero', b: M.b ? '' : 'hero', t: e };
+        const same = M.a === M.b, f = same ? 1 : M.f, e = ease(f), A = VIEW[ORDER[M.a]], B = VIEW[ORDER[M.b]], V = A.map((v, n) => mix(v, B[n], e)), dk = ease(clamp((f - .15) / .6)), night = mix(M.a % 4 ? 0 : 1, M.b % 4 ? 0 : 1, dk), home = mix(M.a ? 0 : 1, M.b ? 0 : 1, e), spot = n => n ? { k: ORDER[n], top: tops[n], d: '' } : 'hero', look = same ? spot(M.a) : { a: spot(M.a), b: spot(M.b), t: e };
         if (fresh && HERO === 'hero') { const c = 1 - Math.pow(1 - clamp(intro / .86), 3), s = c * c * (3 - 2 * c), W = VIEW.fly.map((v, n) => n === 2 ? v * Math.pow(VIEW.hero[2] / v, s) : mix(v, VIEW.hero[n], n === 1 ? s : c)); l.s.draw('herofrom', 'hero', clamp(intro / .74), T, W, sway * c * .6, 1, mouse, 'hero', { walk: 1, grow: lit, still: 1, big: 1 - s, fine: .86 }); }
         else l.s.draw(fresh ? 'chaos' : ORDER[M.a], ORDER[M.b], fresh ? intro : f, T, V, sway * (1 - home * .4) + (fresh ? (1 - ease(intro)) * 1.4 : 0), night, mouse, look, { still: home > .99, fine: mix(1, .86, home) });
         glass = home > .6; if (seen.home !== home) { seen.home = home; F.box.style.setProperty('--home', home.toFixed(3)); } tone(night, M.a, M.b, dk, y); if (pin) { const on = home > .97 && intro > .8; pin.classList.toggle('on', on); if (on) { const P = place(l.s.cv.clientWidth, l.s.cv.clientHeight, V, 'hero'), a = NLP(HQ), q = V[0] + sway * .6, cy = Math.cos(q), sy = Math.sin(q), cx = Math.cos(V[1]), sx = Math.sin(V[1]), z0 = .2, x1 = a[0] * cy + z0 * sy, z1 = -a[0] * sy + z0 * cy, y1 = a[1] * cx + z1 * sx, k = 4.2 / (4.2 - (-a[1] * sx + z1 * cx)); pin.style.transform = `translate(${(l.s.cv.clientWidth / 2 + P.ox + x1 * P.sc * k).toFixed(1)}px,${(l.s.cv.clientHeight / 2 - P.oy - y1 * P.sc * k).toFixed(1)}px)`; } }
 
         if (at !== now) { F.box.classList.toggle('flip', now >= 0 && (at % 4 === 0) !== (now % 4 === 0)); now = at; arts.forEach((a, n) => { a.classList.toggle('on', n === at); a.classList.toggle('up', n < at); a.inert = n !== at; }); rail.forEach((r, n) => { r.classList.toggle('at', n === at); n === at ? r.setAttribute('aria-current', 'step') : r.removeAttribute('aria-current'); }); }
-      } else { const k = l.film ? HERO : l.k, V = VIEW[k]; l.film && k === 'hero' ? l.s.draw(k, k, 1, 0, V, 0, 1, mouse, 'hero', { still: 1, fine: .86 }) : l.s.draw('chaos', k, intro, T, V, sway + (1 - ease(intro)) * 1.1, l.film ? 1 : l.night, mouse, l.film ? 'hero' : l.night ? 'end' : 'page'); }
+      } else { const k = l.film ? HERO : l.k, V = VIEW[k]; l.film && k === 'hero' ? l.s.draw(k, k, 1, 0, V, 0, 1, mouse, 'hero', { still: 1, fine: .86 }) : l.s.draw('chaos', k, intro, T, V, sway + (1 - ease(intro)) * 1.1, l.film ? 1 : l.night, mouse, l.film ? 'hero' : l.night ? 'end' : { k, top: l.top, d: 'page' }); }
     }
     if (F && !calm && !F.on) set(head, 1, '#fff', '#0C1219');
     if (any && !calm && !document.hidden) run = requestAnimationFrame(frame); else run = 0;
   }
   function go() { if (!run) { last = performance.now(); run = requestAnimationFrame(frame); } }
   const io = new IntersectionObserver(es => { es.forEach(e => { const l = list.find(l => l.s.cv === e.target); l.on = e.isIntersecting; }); go(); }, { rootMargin: '60px' }); list.forEach(l => io.observe(l.s.cv));
-  addEventListener('scroll', go, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure); document.addEventListener('visibilitychange', go); measure();
+  addEventListener('scroll', go, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure); if (document.fonts) document.fonts.ready.then(measure); document.addEventListener('visibilitychange', go); measure();
   rail.forEach((b, n) => b.onclick = () => st ? st.set(n) : scrollTo({ top: F.run * n / 4 }));
   /* prepare the next shapes in quiet moments, and redraw the lettering once the font is ready */
   if (F) { const q = [...ORDER]; const next = () => { const k = q.shift(); if (k) { F.s.buffer(k); (window.requestIdleCallback || setTimeout)(next); } }; (document.fonts ? document.fonts.load('900 54px Archivo') : Promise.resolve()).then(() => setTimeout(next, 300)); }
