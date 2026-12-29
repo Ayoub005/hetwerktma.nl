@@ -78,6 +78,11 @@ gl_Position=vec4(g/h,0.,1.);gl_PointSize=w.w*(.72+r.y*.62)*z*z*(1.+mix(a.w,b.w,t
   const made = {}, get = k => made[k] || (made[k] = shapes[k]());
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), red = hex('#D90F28'), red2 = hex('#FF4A5C'), dark = hex('#0C1219'), light = hex('#F4F7FA');
 
+  /* where the shape stands: beside the text, or above it on upright screens */
+  const place = (W, H, V, look) => { const up = W < H, rtl = root.dir === 'rtl' ? -1 : 1, low = H < 520, base = (up ? Math.min(W * .37, H * .2) : Math.min(W * .2, H * (low ? .35 : .38))) * (look && !up ? .86 : 1); return { sc: base * V[2], ox: (up ? 0 : W * .245 * rtl) + V[3] * base, oy: (up ? H * (look === 'page' ? .17 : .2) : look === 'page' ? -H * .05 : 0) + V[4] * base }; };
+  /* a canvas that tried WebGL cannot switch, so it is replaced by a new one */
+  const fresh2d = cv => { const n = cv.cloneNode(); cv.replaceWith(n); return n; };
+
   function stage(cv) {
     const gl = cv.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' }); if (!gl) return null;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
@@ -86,13 +91,25 @@ gl_Position=vec4(g/h,0.,1.);gl_PointSize=w.w*(.72+r.y*.62)*z*z*(1.+mix(a.w,b.w,t
     bind(2, put(Float32Array.from({ length: N * 4 }, rnd))); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); let was = '', W = 0, H = 0, D = 1;
     return { cv, buffer: k => buf[k] || (buf[k] = put(get(k))), size() { W = cv.clientWidth; H = cv.clientHeight; D = Math.min(devicePixelRatio || 1, small ? 2 : 1.6); const w = Math.round(W * D), h = Math.round(H * D); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); } },
       draw(ka, kb, f, time, V, turn, night, mouse, look) {
-        const s = ka + kb; if (s !== was) { bind(0, this.buffer(ka)); bind(1, this.buffer(kb)); was = s; } const up = W < H, rtl = root.dir === 'rtl' ? -1 : 1, low = H < 520, base = (up ? Math.min(W * .37, H * .2) : Math.min(W * .2, H * (low ? .35 : .38))) * (look && !up ? .86 : 1), sc = base * V[2], ox = (up ? 0 : W * .245 * rtl) + V[3] * base, oy = (up ? H * (look === 'page' ? .17 : .2) : look === 'page' ? -H * .05 : 0) + V[4] * base;
+        const s = ka + kb; if (s !== was) { bind(0, this.buffer(ka)); bind(1, this.buffer(kb)); was = s; } const { sc, ox, oy } = place(W, H, V, look);
         gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform4f(U.u, f, time, 0, 0); gl.uniform4f(U.v, V[0] + turn, V[1], 0, 0); gl.uniform4f(U.w, ox * D, oy * D, sc * D, clamp(sc / 120, 1.15, 3.4) * D); gl.uniform4f(U.m, (mouse[0] - W / 2) * D, (H / 2 - mouse[1]) * D, mouse[2] * D, 95 * D); gl.uniform2f(U.h, W * D / 2, H * D / 2);
         gl.uniform3fv(U.i, dark.map((v, n) => mix(v, light[n], night))); gl.uniform3fv(U.e, red.map((v, n) => mix(v, red2[n], night))); gl.uniform1f(U.o, 1); gl.drawArrays(gl.POINTS, 0, N); } };
   }
 
+  /* devices without WebGL: the same film with fewer dots, drawn the simple way */
+  function plain(cv) {
+    const g = cv.getContext('2d'); if (!g) return null; const M = small ? 3800 : 6500, r = Float32Array.from({ length: M * 4 }, rnd), css = c => `rgb(${c.map(v => Math.round(v * 255))})`; let W = 0, H = 0, D = 1;
+    return { cv, buffer: get, size() { W = cv.clientWidth; H = cv.clientHeight; D = Math.min(devicePixelRatio || 1, 1.5); const w = Math.round(W * D), h = Math.round(H * D); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } },
+      draw(ka, kb, f, time, V, turn, night, mouse, look) {
+        const A = get(ka), B = get(kb), P = place(W, H, V, look), cy = Math.cos(V[0] + turn), sy = Math.sin(V[0] + turn), cx = Math.cos(V[1]), sx = Math.sin(V[1]), size = clamp(P.sc / 95, 1.3, 3.6);
+        g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
+        for (const pass of [0, 1]) { g.fillStyle = css(pass ? red.map((v, n) => mix(v, red2[n], night)) : dark.map((v, n) => mix(v, light[n], night)));
+          for (let i = 0; i < M; i++) { const o = i * 4, d = r[o + 3] * .42, t = ease(clamp((f - d) / .58)); if ((t < .5 ? A[o + 3] : B[o + 3]) !== pass) continue; const s = Math.sin(t * 3.14159); let x = mix(A[o], B[o], t) + (r[o] - .5) * s * 1.5, y = mix(A[o + 1], B[o + 1], t) + (r[o + 1] - .5) * s * 1.2, z = mix(A[o + 2], B[o + 2], t) + (r[o + 2] - .5) * s * 1.5;
+            const x1 = x * cy + z * sy, z1 = -x * sy + z * cy, y1 = y * cx + z1 * sx, z2 = -y * sx + z1 * cx, k = 4.2 / (4.2 - z2), q = size * (.75 + r[o + 1] * .5) * k; g.globalAlpha = clamp(.62 + z2 * .42, .2, 1); g.fillRect(W / 2 + P.ox + x1 * P.sc * k - q / 2, H / 2 - P.oy - y1 * P.sc * k - q / 2, q, q); } } } };
+  }
+
   /* ---- the canvases on this page ---- */
-  const list = $$('.dots').map(cv => { const s = stage(cv); if (!s) return null; const film = cv.hasAttribute('data-film'); return { s, film, k: cv.dataset.shape, night: cv.hasAttribute('data-night') ? 1 : 0, box: cv.parentNode, t0: 0, seen: false, p: null }; }).filter(Boolean); if (!list.length) return;
+  const list = $$('.dots').map(cv => { const s = stage(cv) || plain(cv.isConnected ? fresh2d(cv) : cv); if (!s) return null; const film = cv.hasAttribute('data-film'); cv = s.cv; return { s, film, k: cv.dataset.shape, night: cv.hasAttribute('data-night') ? 1 : 0, box: cv.parentNode, t0: 0, seen: false, p: null }; }).filter(Boolean); if (!list.length) return;
   root.classList.add('gl');
   const F = list.find(l => l.film), arts = $$('.pf article'), rail = $$('.pf .rail button'), ORDER = ['map', 'truck', 'crane', 'office', 'tower'], BG = ['#FFFFFF', '#F6EFE8', '#EDF1F4', '#E4DCD6', '#0C1219'].map(hex);
   let run = 0, now = -1, m = [0, 0, 0], goal = [0, 0, 0], last = 0; const inEl = $('.pf');
