@@ -36,6 +36,8 @@ class Foto(B.Site):
         i = f'<img {"class=full " if full else ""}src="{s.src(n, 1080)}" srcset="{ss((640, 1080, 1600, 2200) + ((3000,) if full else ()))}" sizes="{sizes}" alt="{alt}" style="--op:{PH[n][1]}" {"fetchpriority=high" if eager else "loading=lazy"} decoding="async">'
         return f"<picture>{up}{i}</picture>"
 
+    def askbg(s, photo): return f'<div class="askbg">{s.img(photo)}</div>'
+
     def crop(s, k): return s.img(SEC[k][0], "", "(max-width:900px) 92vw, 460px")
 
     def jobimg(s, i, k):
@@ -64,6 +66,7 @@ class Foto(B.Site):
         stats = "".join(f'<div><dt>{t(k)}</dt><dd data-n="{n}">{n}</dd></div>' for k, n in (("st1", len(JOBS)), ("st2", 4), ("st3", 4), ("st4", 2015)))
         b += s.deck()
         b += f'<section class="grow"><div class="gst"><div class="gbox"><div class="gim">{s.img("crew")}</div><div class="gsh"></div></div><div class="wrap gtx"><h2 class="huge">{t("emph")}</h2><p class="lead">{t("empp")}</p><div class="row">{s.btn(s.u("werkgevers"), t("request"))}</div></div></div></section><section class="nums"><div class="wrap"><dl class="stats">{stats}</dl></div></section>'
+        b += s.whyhome()
         b += s.route(STEPS, t("routeh"))
         hello = "".join(f'<span lang="{l}">{w}</span>' for l, w in (("nl", "Welkom"), ("en", "Welcome"), ("pt", "Bem-vindo"), ("ar", "أهلًا")))
         b += f'<section class="tongues"><div class="wrap"><div class="hello" aria-hidden="true">{hello}</div><h2 class="big">{t("langh")}</h2><p class="lead">{t("langp")}</p></div></section>'

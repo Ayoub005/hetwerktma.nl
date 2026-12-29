@@ -99,7 +99,7 @@
   /* ---- reveal and counters ---- */
   if (!calm && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.classList.add('in'); }), { rootMargin: '0px 0px -8% 0px' });
-    $$('main section:not(.drive) :is(.big,.serv li,.lines li,.pic,.vs>div,.deck),main .serv li').forEach(el => { el.classList.add('rv'); el.style.transitionDelay = (el.matches('li,.pic') ? [...el.parentNode.children].indexOf(el) % 4 * .07 : 0) + 's'; io.observe(el); });
+    $$('main section:not(.drive) :is(.big,.serv li,.lines li,.pic,.vs>div,.deck,form>*),main .serv li').forEach(el => { el.classList.add('rv'); el.style.transitionDelay = (el.matches('li,.pic,form>*') ? [...el.parentNode.children].indexOf(el) % 4 * .07 : 0) + 's'; io.observe(el); });
     $$('.seal').forEach(e => io.observe(e));
     const co = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; co.unobserve(e.target); const n = +e.target.dataset.n, t0 = performance.now(), from = n > 1000 ? n - 60 : 0; (function f(t) { const q = clamp((t - t0) / 1500); e.target.textContent = Math.round(mix(from, n, 1 - (1 - q) ** 4)); if (q < 1) requestAnimationFrame(f); })(t0); }));
     $$('[data-n]').forEach(e => co.observe(e));
@@ -153,17 +153,28 @@
   const range = $('input[type=range]'), crew = $('.crew');
   if (crew) {
     const one = i => `<svg viewBox="0 0 30 52"><circle cx="15" cy="8" r="7" fill="currentColor"/><path d="M4 26q0 -8 11 -8t11 8v12h-5v12H9V38H4z" fill="currentColor"/></svg>`;
-    const run = () => { const n = +range.value; $('.hm').textContent = n; while (crew.children.length > n) crew.lastChild.remove(); while (crew.children.length < n) crew.insertAdjacentHTML('beforeend', one(crew.children.length)); };
+    const run = () => { const n = +range.value; $('.hm').textContent = n; range.style.setProperty('--v', (n - 1) / 49); while (crew.children.length > n) crew.lastChild.remove(); while (crew.children.length < n) crew.insertAdjacentHTML('beforeend', one(crew.children.length)); };
     range.oninput = run; run();
   }
 
   /* ---- forms: nothing is stored, the message opens in WhatsApp or the mail app ---- */
-  $$('form[data-msg]').forEach(f => f.addEventListener('submit', e => {
-    e.preventDefault();
-    const lines = $$('[data-label]', f).filter(x => x.value).map(x => `${x.dataset.label}: ${x.value}`), text = [f.dataset.msg, '', ...lines].join('\n'), enc = encodeURIComponent;
-    if (e.submitter && e.submitter.value === 'mail') location.href = `mailto:${D.mail}?subject=${enc(f.dataset.msg)}&body=${enc(text)}`; else window.open(`https://wa.me/${D.wa}?text=${enc(text)}`, '_blank', 'noopener');
-    $('.ok', f).textContent = $('.ok', f).dataset.ok;
-  }));
+  $$('form[data-msg]').forEach(f => {
+    f.noValidate = true; const need = $$('[required]', f), box = x => x.closest('.f,.check'), say = x => x.type === 'checkbox' ? D.tick : x.validity.typeMismatch ? D.badmail : D.need;
+    const mark = (x, bad) => { const b = box(x), m = $('em', b); if (!b) return; b.classList.toggle('bad', bad); m.textContent = bad ? say(x) : ''; if (bad) { x.setAttribute('aria-invalid', 'true'); m.id = m.id || 'e' + Math.random().toString(36).slice(2, 8); x.setAttribute('aria-describedby', m.id); } else x.removeAttribute('aria-invalid'); };
+    const fill = () => { const p = need.length ? need.filter(x => x.type === 'checkbox' ? x.checked : x.value.trim() && x.validity.valid).length / need.length : 0; f.style.setProperty('--fp', p); f.classList.toggle('full', p === 1); f.dispatchEvent(new CustomEvent('fill', { detail: p })); };
+    f.addEventListener('input', e => { const x = e.target, b = box(x); if (b && b.classList.contains('bad') && x.checkValidity()) mark(x, false); if ('grow' in x.dataset) { x.style.height = 'auto'; x.style.height = x.scrollHeight + 2 + 'px'; } f.classList.remove('sent'); fill(); });
+    f.addEventListener('change', fill); f.addEventListener('focusout', e => { const x = e.target; if (x.matches('input,textarea') && x.value && !x.checkValidity()) mark(x, true); }); fill();
+    f.addEventListener('submit', e => {
+      e.preventDefault(); const wrong = $$('input,select,textarea', f).filter(x => !x.checkValidity() || (x.required && x.type !== 'checkbox' && !x.value.trim())); $$('input:not([type=hidden],[type=range]),select,textarea', f).forEach(x => mark(x, wrong.includes(x)));
+      if (wrong.length) { if (!calm) wrong.forEach(x => box(x).animate([0, -7, 6, -4, 2, 0].map(v => ({ translate: v + 'px' })), { duration: 420, easing: 'ease-out' })); wrong[0].focus(); return; }
+      const lines = $$('[data-label]', f).filter(x => x.value).map(x => `${x.dataset.label}: ${x.value}`), text = [f.dataset.msg, '', ...lines].join('\n'), enc = encodeURIComponent;
+      if (e.submitter && e.submitter.value === 'mail') location.href = `mailto:${D.mail}?subject=${enc(f.dataset.msg)}&body=${enc(text)}`; else window.open(`https://wa.me/${D.wa}?text=${enc(text)}`, '_blank', 'noopener');
+      $('.ok', f).textContent = $('.ok', f).dataset.ok; f.classList.add('sent'); f.dispatchEvent(new CustomEvent('done'));
+    });
+  });
+
+  /* the round WhatsApp button steps aside while someone fills in a form */
+  if ('IntersectionObserver' in window) { const seen = new Set(), io = new IntersectionObserver(es => { es.forEach(e => seen[e.isIntersecting ? 'add' : 'delete'](e.target)); root.classList.toggle('filling', seen.size > 0); }, { rootMargin: '-25% 0px -25% 0px' }); $$('.ask form').forEach(f => io.observe(f)); }
 
   /* ---- open or closed, in Dutch time ---- */
   const now = $('.now');

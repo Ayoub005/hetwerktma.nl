@@ -98,6 +98,12 @@ T = {
  "ap": ("Uw partner in personeel sinds 2015.", "Your staffing partner since 2015.", "O seu parceiro de recrutamento desde 2015.", "شريككم في التوظيف منذ 2015."),
  "a1": ("Het Werkt MA is opgericht met één doel: werkzoekenden en werkgevers op een persoonlijke manier bij elkaar brengen.", "Het Werkt MA was founded with one goal: bringing job seekers and employers together in a personal way.", "A Het Werkt MA nasceu com um objetivo: aproximar candidatos e empresas de forma pessoal.", "تأسست Het Werkt MA بهدف واحد: الجمع بين الباحثين عن عمل وأصحاب العمل بطريقة شخصية."),
  "a2": ("Onze wortels liggen in transport en logistiek. Van daaruit groeiden we door naar schoonmaak, beveiliging en de bouw. We spreken Nederlands, Engels, Portugees en Arabisch, zodat meer mensen bij ons terechtkunnen.", "Our roots are in transport and logistics. From there we grew into cleaning, security and construction. We speak Dutch, English, Portuguese and Arabic, so more people can turn to us.", "As nossas raízes estão nos transportes e na logística. Daí crescemos para a limpeza, a segurança e a construção. Falamos neerlandês, inglês, português e árabe, para que mais pessoas possam contar connosco.", "جذورنا في النقل واللوجستيات، ومنها توسعنا إلى النظافة والأمن والبناء. نتحدث الهولندية والإنجليزية والبرتغالية والعربية ليتمكن عدد أكبر من الناس من اللجوء إلينا."),
+ "first": ("Voornaam", "First name", "Nome próprio", "الاسم الأول"), "last": ("Achternaam", "Last name", "Apelido", "اسم العائلة"),
+ "subject": ("Onderwerp", "Subject", "Assunto", "الموضوع"), "question": ("Algemene vraag", "General question", "Pergunta geral", "سؤال عام"), "complaint": ("Klacht", "Complaint", "Reclamação", "شكوى"),
+ "need": ("Vul dit nog in", "Please fill this in", "Preencha este campo", "يرجى ملء هذا الحقل"), "badmail": ("Dit e-mailadres klopt niet", "This email address isn't right", "Este e-mail não está correto", "عنوان البريد غير صحيح"), "tick": ("Zet hier een vinkje", "Please tick this box", "Assinale esta caixa", "يرجى وضع علامة هنا"),
+ "writeh": ("Stuur ons een bericht", "Send us a message", "Envie-nos uma mensagem", "أرسل لنا رسالة"), "writep": ("Hoe kunnen we helpen? We reageren zo snel mogelijk.", "How can we help? We reply as soon as we can.", "Como podemos ajudar? Respondemos o mais depressa possível.", "كيف يمكننا المساعدة؟ سنرد في أقرب وقت ممكن."),
+ "phoneh": ("Telefoon", "Phone", "Telefone", "الهاتف"), "country": ("Nederland", "The Netherlands", "Países Baixos", "هولندا"),
+ "a3": ("Vandaag zijn we trots op een groeiende groep tevreden werkgevers en werknemers. Onze persoonlijke aanpak en snelle service maken het verschil.", "Today we are proud of a growing group of satisfied employers and employees. Our personal approach and fast service make the difference.", "Hoje orgulhamo-nos de um grupo crescente de empresas e trabalhadores satisfeitos. A abordagem pessoal e o serviço rápido fazem a diferença.", "نفتخر اليوم بمجموعة متنامية من أصحاب العمل والموظفين الراضين. نهجنا الشخصي وخدمتنا السريعة يصنعان الفرق."),
  "whyh": ("Waarom Het Werkt MA?", "Why Het Werkt MA?", "Porquê a Het Werkt MA?", "لماذا Het Werkt MA؟"),
  "zzpok": ("SNA-gecertificeerd. Bevoegd voor zzp-detachering.", "SNA certified. Authorised for freelance (ZZP) secondment.", "Certificação SNA. Autorizados para destacamento de independentes (ZZP).", "معتمدون من SNA ومخولون بإعارة أصحاب العمل الحر (ZZP)."),
  "right1": ("De juiste mensen,", "The right people,", "As pessoas certas,", "الأشخاص المناسبون"),
@@ -144,7 +150,7 @@ SECTORS = {
    (('Teamwerk', 'Teamwork', 'Trabalho em equipa', 'عمل جماعي'), ('Ploegen die goed op elkaar zijn ingespeeld.', 'Crews that work well together.', 'Equipas que trabalham bem em conjunto.', 'فرق متفاهمة تعمل معًا جيدًا.'))]),
  "schoonmaak": ("schoonmaak", "18:00", 4700, ("Schoonmaak", "Cleaning", "Limpeza", "النظافة"),
   ("Kantoor leeg, wij beginnen", "The office empties, we begin", "O escritório esvazia, nós começamos", "يفرغ المكتب ونبدأ نحن"),
-  ("Van dagelijks onderhoud tot glasbewassing en specialistische vloeren.", "From daily cleaning to windows and specialist floors.", "Da limpeza diária aos vidros e pavimentos especiais.", "من التنظيف اليومي إلى النوافذ والأرضيات المتخصصة."),
+  ("Voor kantoren en industrie. Van dagelijks onderhoud tot glasbewassing en specialistische vloeren.", "For offices and industry. From daily cleaning to windows and specialist floors.", "Para escritórios e indústria. Da limpeza diária aos vidros e pavimentos especiais.", "للمكاتب والمصانع. من التنظيف اليومي إلى النوافذ والأرضيات المتخصصة."),
   [(('Topkwaliteit', 'Top quality', 'Qualidade superior', 'جودة عالية'), ('Elke keer hetzelfde hoge niveau.', 'The same high level every time.', 'Sempre o mesmo nível elevado.', 'نفس المستوى العالي في كل مرة.')),
    (('Kantoorschoonmaak', 'Office cleaning', 'Limpeza de escritórios', 'تنظيف المكاتب'), ('Dagelijks onderhoud van kantoorpanden.', 'Daily cleaning of office buildings.', 'Limpeza diária de edifícios de escritórios.', 'صيانة يومية لمباني المكاتب.')),
    (('Flexibele tijden', 'Flexible times', 'Horários flexíveis', 'أوقات مرنة'), ('Schoonmaak op de tijden die u wenst.', 'Cleaning at the times you want.', 'Limpeza nas horas que quiser.', 'تنظيف في الأوقات التي تريدها.')),
@@ -202,15 +208,17 @@ SERVICES = [
  (("Payrolling", "Payrolling", "Payroll", "إدارة الرواتب"), ("U kiest zelf uw mensen. Wij verzorgen het werkgeverschap en de salarissen.", "You choose your own people. We take care of employment and pay.", "Escolhe as suas pessoas. Tratamos do contrato e dos salários.", "تختار موظفيك بنفسك ونتولى نحن التوظيف والرواتب.")),
 ]
 ZZP = [
- (("ZZP / freelance", "Freelance (ZZP)", "Independente (ZZP)", "العمل الحر (ZZP)"), ("Flexibele inzet, eigen tarieven en directe facturatie. We werken veel met zzp'ers.", "Flexible work, own rates and direct invoicing. We work with many freelancers.", "Trabalho flexível, tarifas próprias e faturação direta. Trabalhamos com muitos independentes.", "عمل مرن وأسعار خاصة وفوترة مباشرة. نعمل مع كثير من أصحاب العمل الحر.")),
+ (("ZZP / freelance", "Freelance (ZZP)", "Independente (ZZP)", "العمل الحر (ZZP)"), ("Flexibele inzet, eigen tarieven en directe facturatie. We werken vooral met zzp'ers.", "Flexible work, own rates and direct invoicing. We mainly work with freelancers.", "Trabalho flexível, tarifas próprias e faturação direta. Trabalhamos sobretudo com independentes.", "عمل مرن وأسعار خاصة وفوترة مباشرة. نعمل بشكل أساسي مع أصحاب العمل الحر.")),
  (("Loondienst", "Employed", "Contrato de trabalho", "عمل بعقد"), ("Volgens de ABU-cao voor uitzendkrachten, met pensioenopbouw, vakantiegeld en doorbetaling bij ziekte.", "Under the ABU agreement for agency workers, with pension, holiday pay and sick pay.", "Segundo o acordo coletivo ABU, com pensão, subsídio de férias e baixa paga.", "وفق اتفاقية ABU للعمل المؤقت، مع معاش وبدل إجازة وأجر في حالة المرض.")),
 ]
 PERKS = [
  (("Eén vast gezicht", "One familiar face", "Uma cara conhecida", "شخص واحد تعرفه"), ("Steeds dezelfde contactpersoon, die weet wie je bent.", "Always the same contact person, who knows who you are.", "Sempre a mesma pessoa, que sabe quem é.", "نفس شخص الاتصال دائمًا، ويعرفك جيدًا.")),
  (("Hulp in je eigen taal", "Help in your language", "Ajuda na sua língua", "مساعدة بلغتك"), ("Nederlands, Engels, Portugees of Arabisch.", "Dutch, English, Portuguese or Arabic.", "Neerlandês, inglês, português ou árabe.", "الهولندية أو الإنجليزية أو البرتغالية أو العربية.")),
- (("Eerlijk loon", "Fair pay", "Salário justo", "أجر عادل"), ("Marktconform en netjes op papier.", "At market rate and properly on paper.", "Valor de mercado e tudo por escrito.", "حسب السوق وموثق بشكل صحيح.")),
+ (("Eerlijk loon", "Fair pay", "Salário justo", "أجر عادل"), ("Marktconform, met secundaire voorwaarden.", "At market rate, with extra benefits.", "Valor de mercado, com regalias adicionais.", "حسب السوق مع مزايا إضافية.")),
  (("Ruimte om te groeien", "Room to grow", "Espaço para crescer", "فرصة للتطور"), ("Van losse diensten naar een vaste functie.", "From single shifts to a permanent job.", "De turnos avulsos a um emprego fixo.", "من ورديات متفرقة إلى وظيفة ثابتة.")),
  (("Flexibele werktijden", "Flexible hours", "Horários flexíveis", "ساعات عمل مرنة"), ("Werk wanneer het jou uitkomt.", "Work when it suits you.", "Trabalhe quando lhe convém.", "اعمل في الوقت الذي يناسبك.")),
+ (("Diverse vacatures", "All kinds of jobs", "Vagas variadas", "وظائف متنوعة"), ("Kies uit functies in vier sectoren.", "Choose from jobs in four sectors.", "Escolha entre funções em quatro setores.", "اختر من وظائف في أربعة قطاعات.")),
+ (("Zekerheid", "Security", "Segurança", "الأمان الوظيفي"), ("Correct salaris en goede arbeidsvoorwaarden.", "Correct pay and good working conditions.", "Salário correto e boas condições de trabalho.", "راتب صحيح وظروف عمل جيدة.")),
 ]
 WHY = [  # reasons for employers
  (("Snel geregeld", "Arranged fast", "Rápido", "سرعة في التنفيذ"), ("Binnen 24 uur contact en geschikte kandidaten.", "Contact and suitable candidates within 24 hours.", "Contacto e candidatos adequados em 24 horas.", "تواصل ومرشحون مناسبون خلال 24 ساعة.")),
@@ -218,7 +226,27 @@ WHY = [  # reasons for employers
  (("Gescreend", "Screened", "Verificados", "تم التحقق منهم"), ("Alle medewerkers zijn gecheckt.", "All staff are checked.", "Todos os trabalhadores são verificados.", "جميع الموظفين تم التحقق منهم.")),
  (("SNA-gecertificeerd", "SNA certified", "Certificação SNA", "معتمدون من SNA"), ("En bevoegd voor zzp-detachering.", "And authorised for freelance (ZZP) secondment.", "E autorizados para destacamento de independentes (ZZP).", "ومخولون بإعارة أصحاب العمل الحر (ZZP).")),
  (("Flexibel", "Flexible", "Flexível", "مرونة"), ("Van één dag tot langdurige detachering.", "From one day to long-term secondment.", "De um dia a um destacamento prolongado.", "من يوم واحد إلى إعارة طويلة الأمد.")),
+ (("24/7 ondersteuning", "24/7 support", "Apoio 24/7", "دعم على مدار الساعة"), ("Altijd bereikbaar voor vragen.", "Always available for questions.", "Sempre disponíveis para perguntas.", "متاحون دائمًا للإجابة عن أسئلتك.")),
 ]
+WHYHOME = [  # home page
+ (("SNA-gecertificeerd", "SNA certified", "Certificação SNA", "معتمدون من SNA"), ("We voldoen aan de kwaliteitseisen van de Stichting Normering Arbeid.", "We meet the quality requirements of the Labour Standards Foundation (SNA).", "Cumprimos os requisitos de qualidade da Stichting Normering Arbeid (SNA).", "نستوفي متطلبات الجودة لمؤسسة معايير العمل (SNA).")),
+ (("Snelle plaatsing", "Fast placement", "Colocação rápida", "توظيف سريع"), ("Binnen 24 uur contact en snel een geschikte kandidaat.", "Contact within 24 hours and a suitable candidate fast.", "Contacto em 24 horas e um candidato adequado rapidamente.", "تواصل خلال 24 ساعة ومرشح مناسب بسرعة.")),
+ (("Betrouwbare vakmensen", "Reliable professionals", "Profissionais de confiança", "مهنيون موثوقون"), ("Gecheckt en gemotiveerd.", "Checked and motivated.", "Verificados e motivados.", "تم التحقق منهم ولديهم الحافز.")),
+ (("Meertalig", "Multilingual", "Multilingue", "متعددو اللغات"), ("We spreken Nederlands, Engels, Portugees en Arabisch.", "We speak Dutch, English, Portuguese and Arabic.", "Falamos neerlandês, inglês, português e árabe.", "نتحدث الهولندية والإنجليزية والبرتغالية والعربية.")),
+ (("Persoonlijke aanpak", "Personal approach", "Abordagem pessoal", "نهج شخصي"), ("Directe lijnen en een vaste contactpersoon.", "Direct lines and one contact person.", "Contacto direto e uma pessoa fixa.", "تواصل مباشر وشخص اتصال ثابت.")),
+]
+STATS = [  # the owner's own numbers, from his current website. Let him confirm them
+ (500, "+", ("Succesvolle plaatsingen", "Successful placements", "Colocações bem-sucedidas", "عملية توظيف ناجحة")),
+ (150, "+", ("Tevreden klanten", "Satisfied clients", "Clientes satisfeitos", "عميل راضٍ")),
+ (98, "%", ("Tevredenheid", "Satisfaction", "Satisfação", "نسبة الرضا")),
+ (0, "24/7", ("Ondersteuning", "Support", "Apoio", "الدعم")),
+]
+SERVLIST = [
+ [("Snelle invulling van vacatures", "Vacancies filled fast", "Vagas preenchidas rapidamente", "شغل الوظائف بسرعة"), ("Geen langlopende verplichtingen", "No long-term obligations", "Sem obrigações a longo prazo", "بدون التزامات طويلة الأمد")],
+ [("Vaste medewerker op uw locatie", "A regular employee at your site", "Trabalhador fixo no seu local", "موظف ثابت في موقعك"), ("Flexibiliteit met zekerheid", "Flexibility with certainty", "Flexibilidade com segurança", "مرونة مع ضمان")],
+ [("U behoudt de selectie", "You keep control of selection", "A seleção continua a ser sua", "الاختيار يبقى بيدك"), ("Volledige salarisadministratie", "Full payroll administration", "Processamento salarial completo", "إدارة كاملة للرواتب")],
+]
+FREE = [("Gratis inschrijving", "Free sign-up", "Inscrição gratuita", "تسجيل مجاني"), ("Persoonlijke begeleiding", "Personal guidance", "Acompanhamento pessoal", "مرافقة شخصية"), ("Snel aan het werk", "At work fast", "A trabalhar rapidamente", "بدء العمل بسرعة"), ("Hulp in vier talen", "Help in four languages", "Ajuda em quatro línguas", "مساعدة بأربع لغات")]
 SNA = [
  ("Correcte afdracht van loonheffingen en btw", "Payroll taxes and VAT paid correctly", "Impostos salariais e IVA pagos corretamente", "سداد ضرائب الأجور وضريبة القيمة المضافة بشكل صحيح"),
  ("Gecontroleerde identiteit van uitzendkrachten", "Identity of agency workers checked", "Identidade dos trabalhadores verificada", "التحقق من هوية العمال"),

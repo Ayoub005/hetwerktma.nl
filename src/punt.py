@@ -15,6 +15,9 @@ class Punt(Foto):
     def head(s, h, p, sec, more="", drift=0):
         return f'<section class="pfh"><canvas class="dots" data-shape="{PAGE.get(s.slug) or SHAPE[sec]}" aria-hidden="true"></canvas><div class="wrap pht"><h1 class="huge">{h}</h1><p class="lead">{p}</p>{more}</div></section>'
 
+    def askbg(s, photo): return ""
+    def aside(s, shape): return f'<div class="fdots"><canvas class="dots" data-shape="{shape}" data-form aria-hidden="true"></canvas></div>'
+
     def end(s):
         return B.Site.end(s).replace('<section class="end-cta">', '<section class="end-cta"><canvas class="dots" data-shape="ma" data-night aria-hidden="true"></canvas>')
 
