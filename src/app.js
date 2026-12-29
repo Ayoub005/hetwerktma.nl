@@ -18,6 +18,8 @@
     if (long) root.classList.add('live');
     return { el, long, p: null, stage: $('.stage', el), land: $('.land', el), mids: $$('.mid', el), far: $('.far', el), trucks: $$('.truck', el), wheels: $$('.wheel', el), sky: ['dawn', 'day', 'dusk', 'night'].map(k => $('.s-' + k, el)), sun: $('.sun', el), moon: $('.moon', el), tint: $('.tint', el), lights: $$('.lights', el), body: $('.truck:not(.lights)', el), panels: $$('.panel', el), dial: $$('.dial li', el), hint: $('.hint', el), d: el.dataset, now: -1 };
   });
+  /* the times under the landscape: a click drives there */
+  scenes.forEach(s => { if (!s.long) return; const go = n => scrollTo({ top: s.top + (s.el.offsetHeight - s.H) * n / 4, behavior: calm ? 'instant' : 'smooth' }); $$('.dial button', s.el).forEach((b, n) => b.onclick = () => go(n)); if (s.hint) s.hint.onclick = () => go(1); });
   const phone = matchMedia('(max-aspect-ratio:1/1) and (max-width:1000px)');
   const CAM = [760, 1800, 3230, 4700, 6170], hold = .3;
   function size() { scenes.forEach(s => { s.W = s.stage.clientWidth; s.H = s.stage.clientHeight; s.LH = s.land.clientHeight; s.k = s.LH / 900; }); $$('.road').forEach(r => r.style.setProperty('--w', r.clientWidth + 'px')); }
@@ -33,23 +35,23 @@
       if (at !== s.now) {
         s.now = at;
         s.panels.forEach((e, n) => { e.classList.toggle('on', n === at); e.classList.toggle('out', n < at); e.inert = n !== at; });
-        s.dial.forEach((e, n) => e.classList.toggle('on', n === at)); s.hint.classList.toggle('off', at > 0);
+        s.dial.forEach((e, n) => { e.classList.toggle('on', n === at); const b = $('button', e); if (b) n === at ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }); s.hint.classList.toggle('off', at > 0);
       }
     } else { cam = mix(+s.d.from, +s.d.to, s.p); t = mix(+s.d.t0, +s.d.t1, s.p); if (s.el.classList.contains('long')) { cam = 760; t = 0; } }
     let roll = s.p, inn = 0; if (!s.long && phone.matches) { cam = +s.d.from; t = +s.d.t0; roll = 0; const n = performance.now(); s.t0 = s.t0 || n; const e = calm ? 1 : 1 - (1 - clamp((n - s.t0) / 2600)) ** 3; inn = (e - 1) * s.W * 1.1; s.go = e < 1; }
-    const wide = s.W > s.H, focus = wide ? (s.long ? .68 : .74) : .5, view = s.W / s.k, x = cam - focus * view;
+    const wide = s.W > s.H, rtl = wide && root.dir === 'rtl', side = v => rtl ? 1 - v : v, focus = wide ? side(s.long ? .68 : .74) : .5, view = s.W / s.k, x = cam - focus * view;
     s.mids.forEach(m => m.style.transform = `translate3d(${-(x + 600) * s.k}px,0,0)`);
     s.far.style.transform = `translate3d(${-(x * .3 + 600 + 200) * s.k}px,0,0)`;
-    const tx = (wide ? (s.long && s.H < 520 ? .74 : .4) : .5) * s.W - 215 * s.k + (s.long ? 0 : roll * s.W * .25 + inn);
+    const tx = (wide ? side(s.long && s.H < 520 ? .74 : .4) : .5) * s.W - 215 * s.k + (s.long ? 0 : roll * s.W * .25 + inn);
     s.trucks.forEach(m => m.style.transform = `translate3d(${tx}px,0,0)`);
     const turn = (cam + (s.long ? 0 : roll * 900 + inn / (s.k || 1))) / 20 * 57.3; s.wheels.forEach(w => w.setAttribute('transform', `rotate(${turn % 360})`));
     /* sky: 0 dawn, .25 early morning, .5 day, .75 dusk, 1 night */
     const day = ease(clamp((t - .2) / .22)), dusk = ease(clamp((t - .56) / .17)), night = ease(clamp((t - .8) / .17));
     const lay = (e, o, under = 0) => { o = Math.round(o * 200) / 200; const v = o > 0 && under < 1; if (e.o !== o) e.style.opacity = e.o = o; if (e.v !== v) { e.v = v; e.style.visibility = v ? '' : 'hidden'; } };
     lay(s.sky[0], 1, day); lay(s.sky[1], day, dusk); lay(s.sky[2], dusk, night); lay(s.sky[3], night);
-    const a = clamp((t + .02) / .84), sx = (wide && !s.long ? .88 : mix(.52, .97, a)) * s.W, sy = s.H * (wide ? .74 - Math.sin(a * Math.PI) * .6 : .62 - Math.sin(a * Math.PI) * .2);
+    const a = clamp((t + .02) / .84), sx = side(wide && !s.long ? .88 : mix(.52, .97, a)) * s.W, sy = s.H * (wide ? .74 - Math.sin(a * Math.PI) * .6 : .62 - Math.sin(a * Math.PI) * .2);
     s.sun.style.transform = `translate3d(${sx - 60}px,${sy}px,0)`; lay(s.sun, 1 - night);
-    s.moon.style.transform = `translate3d(${s.W * (wide ? .86 : .8)}px,${mix(s.H * .6, s.H * (wide ? .13 : .39), night)}px,0)`; lay(s.moon, night);
+    s.moon.style.transform = `translate3d(${s.W * (wide ? side(.86) - (rtl ? .05 : 0) : .8)}px,${mix(s.H * .6, s.H * (wide ? .13 : .39), night)}px,0)`; lay(s.moon, night);
     const dark = Math.max((1 - ease(clamp(t / .4))) * .36, dusk * .26, night * .56);
     lay(s.tint, dark); s.lights.forEach(l => lay(l, clamp((dark - .12) * 4.5))); const br = Math.round((1 - dark * .85) * 12) / 12; if (br !== s.br) { s.br = br; s.body.style.filter = br < 1 ? `brightness(${br})` : ''; }
   }
