@@ -87,7 +87,7 @@ class Site:
 <title>{ttl}</title><meta name="description" content="{e(t("meta"))}">{'<meta name="robots" content="noindex">' if PREVIEW else ""}
 <meta property="og:title" content="{e(ttl)}"><meta property="og:description" content="{e(t("meta"))}"><meta name="theme-color" content="#0B1626">{alts}
 <link rel="icon" href="{s.ab}assets/icon{"-rood" if "rood" in s.cls else ""}.svg"><link rel="preload" href="{s.ab}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{s.ab}assets/style.css?v=28">{"".join(f"<link rel=stylesheet href={s.ab}assets/{k}.css?v=28>" for k in s.kit)}{"<link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
+<link rel="stylesheet" href="{s.ab}assets/style.css?v=30">{"".join(f"<link rel=stylesheet href={s.ab}assets/{k}.css?v=30>" for k in s.kit)}{"<link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
 <body class="{cls}"><a class="skip" href="#main">{t("skip")}</a>
 <header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}<b>Het Werkt <i>MA</i></b></a>
 <nav class="nav" aria-label="{t("menu")}">{nav}</nav>
@@ -103,7 +103,7 @@ class Site:
 <div class="wrap legal"><span>© 2026 Het Werkt MA</span>{f"<span>KvK {KVK}</span>" if KVK else ""}{f"<span>BTW {BTW}</span>" if BTW else ""}<a href="{s.u("privacy")}">{t("privacy")}</a><a href="{s.u("voorwaarden")}">{t("terms")}</a><a href="{s.u("cookies")}">{t("cookies")}</a></div></footer>
 <a class="wa" href="{s.wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">{WA}</a>
 {s.dialog()}
-<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=28" defer></script>{"".join(f"<script src={s.ab}assets/{k}.js?v=28 defer></script>" for k in s.kit)}</body></html>'''
+<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=30" defer></script>{"".join(f"<script src={s.ab}assets/{k}.js?v=30 defer></script>" for k in s.kit)}</body></html>'''
 
     def dialog(s):
         t = s.t
