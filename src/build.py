@@ -17,6 +17,7 @@ WA = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0
 ARROW = '<svg class="i arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 # the owner's own logo (src/logo.json holds its exact letters): three people, the middle one in the accent colour
 LOGO = json.loads((pathlib.Path(__file__).parent / "logo.json").read_text())
+REGISTER = "https://www.normeringarbeid.nl/snakeurmerk/gecertificeerde-ondernemingen?q=&amp;filters%5Bsector%5D=&amp;filters%5Bkvk%5D=97096229&amp;filters%5Bnormen%5D="
 MAPS = "https://www.google.com/maps/search/?api=1&amp;query=Tokyostraat+19-H+1175+RB+Lijnden"
 def people(side, mid, a=58, b=70): return f'<g fill="none" stroke-linecap="round"><g stroke="{side}" stroke-width="{a}"><circle cx="1475" cy="1033" r="130"/><circle cx="2363" cy="1033" r="130"/><path d="{LOGO["side"]}"/></g><g stroke="{mid}" stroke-width="{b}"><circle cx="1918" cy="925" r="176"/><path d="M1578 1422A342 342 0 0 1 2259 1422"/></g></g>'
 MARK = f'<svg viewBox="1160 710 1518 750" aria-hidden="true">{people("currentColor", "var(--accent)")}</svg>'
@@ -91,7 +92,7 @@ class Site:
 <title>{ttl}</title><meta name="description" content="{e(t("meta"))}">{'<meta name="robots" content="noindex">' if PREVIEW else ""}
 <meta property="og:title" content="{e(ttl)}"><meta property="og:description" content="{e(t("meta"))}"><meta name="theme-color" content="#0B1626">{alts}
 <link rel="icon" href="{s.ab}assets/icon{"-rood" if "rood" in s.cls else ""}.svg"><link rel="preload" href="{s.ab}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{s.ab}assets/style.css?v=33">{"".join(f"<link rel=stylesheet href={s.ab}assets/{k}.css?v=33>" for k in s.kit)}{"<link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
+<link rel="stylesheet" href="{s.ab}assets/style.css?v=34">{"".join(f"<link rel=stylesheet href={s.ab}assets/{k}.css?v=34>" for k in s.kit)}{"<link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
 <body class="{cls}"><a class="skip" href="#main">{t("skip")}</a>
 <header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}{NAME}</a>
 <nav class="nav" aria-label="{t("menu")}">{nav}</nav>
@@ -100,14 +101,14 @@ class Site:
 <button class="burger" aria-label="{t("menu")}" aria-expanded="false" aria-controls="mob"><i></i><i></i></button></header>
 <div class="mob" id="mob" inert><nav aria-label="{t("menu")}"><a href="{s.u("vacatures")}">{t("jobs")}</a><a href="{s.u("werkzoekenden")}">{t("seekers")}</a><a href="{s.u("werkgevers")}">{t("employers")}</a><a href="{s.u("over-ons")}">{t("about")}</a><a href="{s.u("contact")}">{t("contact")}</a></nav><div class="msec">{s_links}</div><div class="mlang">{langs}</div></div>
 <main id="main">{body}</main>
-<footer><div class="wrap foot"><div><a class="logo" href="{s.u()}">{MARK}{NAME}</a><p>{t("meta")}</p><p>{t("zzpok")}</p></div>
+<footer><div class="wrap foot"><div><a class="logo" href="{s.u()}">{MARK}{NAME}</a><p>{t("meta")}</p><p>{t("zzpok")}</p>{s.cert("c-foot")}</div>
 <div><h2>{t("sectors")}</h2>{s_links}</div>
 <div><h2>{t("menu")}</h2><a href="{s.u("vacatures")}">{t("jobs")}</a><a href="{s.u("werkgevers")}">{t("employers")}</a><a href="{s.u("werkzoekenden")}">{t("seekers")}</a><a href="{s.u("over-ons")}">{t("about")}</a></div>
 <div><h2>{t("contact")}</h2><a href="tel:+{PHONE}"><bdi>{PHONE_TXT}</bdi></a><a href="mailto:{MAIL}">{MAIL}</a><span><bdi>Tokyostraat 19-H</bdi><br><bdi>1175 RB Lijnden</bdi></span></div></div>
 <div class="wrap legal"><span>© 2026 Het Werkt MA</span>{f"<span>KvK {KVK}</span>" if KVK else ""}{f"<span>BTW {BTW}</span>" if BTW else ""}<a href="{s.u("privacy")}">{t("privacy")}</a><a href="{s.u("voorwaarden")}">{t("terms")}</a><a href="{s.u("cookies")}">{t("cookies")}</a></div></footer>
 <a class="wa" href="{s.wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">{WA}</a>
 {s.dialog()}
-<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=33" defer></script>{"".join(f"<script src={s.ab}assets/{k}.js?v=33 defer></script>" for k in s.kit)}</body></html>'''
+<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=34" defer></script>{"".join(f"<script src={s.ab}assets/{k}.js?v=34 defer></script>" for k in s.kit)}</body></html>'''
 
     def dialog(s):
         t = s.t
@@ -120,7 +121,12 @@ class Site:
     def prog(s): return f'<div class="fp wide" aria-hidden="true"><i></i><div class="ftruck">{svg(world.TRUCK.replace(chr(34) + "truck" + chr(34), chr(34) + "t3" + chr(34)), 440, 0).replace("0 0 440 900", "0 -168 440 168")}</div></div>'
     def ticks(s, a): return '<ul class="ticks">' + "".join(f"<li>{s.x(q)}</li>" for q in a) + "</ul>"
     def lines(s, a): return '<ul class="lines">' + "".join(f"<li><h3>{s.x(p)}</h3><p>{s.x(q)}</p></li>" for p, q in a) + "</ul>"
-    def whyhome(s): return f'<section class="perks"><div class="wrap"><h2 class="big">{s.t("whyh")}</h2>{s.lines(WHYHOME)}</div></section>'
+    def cert(s, cls=""):
+        """The certificate marks of the owner (src/cert), always linked to his entry in the public register."""
+        t = s.t
+        return f'<a class="cert {cls}" href="{REGISTER}" target="_blank" rel="noopener"><span class="marks"><img src="{s.ab}assets/nen.svg" width="211" height="131" alt="NEN 4400-1" loading="lazy" decoding="async"><img src="{s.ab}assets/sna.png" width="704" height="642" alt="SNA, Stichting Normering Arbeid" loading="lazy" decoding="async"></span><span class="ct"><b>{t("snah")}</b><span>{t("certp")}</span><u>{t("certb")}</u></span></a>'
+
+    def whyhome(s): return f'<section class="perks"><div class="wrap"><h2 class="big">{s.t("whyh")}</h2>{s.lines(WHYHOME)}{s.cert("c-wide")}</div></section>'
 
     def field(s, key, auto="", typ="text", req=True, wide=False, extra=""):
         if typ == "area": extra += ' data-grow'
@@ -202,7 +208,7 @@ class Site:
         z = "".join(f'<div><h3>{s.x(a)}</h3><p>{s.x(b)}</p></div>' for a, b in ZZP)
         form = f'<section class="ask" id="aanvraag">{s.askbg("plan")}<div class="wrap two"><div><h2 class="big">{t("formh")}</h2><p class="lead">{t("formp")}</p><output class="crew" aria-hidden="true"></output>{s.aside("team")}</div><form data-msg="{e(t("msgstaff"))}">{s.prog()}{s.field("company", "organization")}{s.field("person", "name")}{s.field("phone", "tel", "tel")}{s.field("email", "email", "email", False)}{s.select("sector", [s.x(SECTORS[k][3]) for k in ORDER]).replace('"f sel"', '"f sel wide"', 1)}<label class="wide rng"><span>{t("howmany")}</span><b class="hm">5</b><input type="range" min="1" max="50" value="5" name="n" data-label="{t("howmany")}"></label>{s.field("start", "", "date", False)}{s.field("where", "", "text", False)}{s.field("message", "", "area", False, True)}{s.consent()}{s.send()}</form></div></section>'
         b = s.head(t("eh"), t("ep"), "bouw", f'<div class="row">{s.btn("#aanvraag", t("request"))}</div>')
-        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("whye")}</h2><ul class="way w-slip">{wy}</ul></div></section><section class="serv"><div class="wrap"><h2 class="big">{t("servh")}</h2><ul>{sv}</ul></div></section>' + form
+        b += f'<section class="perks"><div class="wrap"><div class="side"><h2 class="big">{t("whye")}</h2>{s.cert("c-side")}</div><ul class="way w-slip">{wy}</ul></div></section><section class="serv"><div class="wrap"><h2 class="big">{t("servh")}</h2><ul>{sv}</ul></div></section>' + form
         b += s.route(ESTEPS, t("howh"), "plan") + f'<section class="zzp"><div class="wrap"><h2 class="big">{t("zzph")}</h2><div class="vs">{z}</div><a class="tl" href="https://www.abu.nl/cao" target="_blank" rel="noopener">{t("caolink")} {ARROW}</a></div></section>'
         return s.page("werkgevers", t("employers"), b)
 
@@ -219,7 +225,7 @@ class Site:
         v = "".join(f'<li><h3>{s.x(a)}</h3><p>{s.x(b)}</p></li>' for a, b in VALUES)
         sn = "".join(f"<li>{s.x(a)}</li>" for a in SNA)
         b = s.head(t("ah"), t("ap"), "transport") + f'<section class="story"><div class="wrap"><p class="say">{t("a1")}</p><p class="say">{t("a2")}</p><p class="say">{t("a3")}</p></div></section>' + "<section class=nums><div class=wrap><dl class=stats>" + "".join(f"<div><dt>{s.x(l)}</dt><dd>" + (f"<span data-n={n}>{n}</span>{x}" if n else x) + "</dd></div>" for n, x, l in STATS) + "</dl></div></section>"
-        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("valh")}</h2><ul class="way w-four">{v}</ul></div></section><section class="sna"><div class="wrap two"><div class="seal"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="ring" pathLength="100" d="M100 12a88 88 0 1 1-.1 0"/><path class="tick" pathLength="100" d="M62 104l27 27 50-58"/></svg></div><div><h2 class="big">{t("snah")}</h2><p class="lead">{t("snap")}</p><ul class="ticks">{sn}</ul></div></div></section>'
+        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("valh")}</h2><ul class="way w-four">{v}</ul></div></section><section class="sna"><div class="wrap two"><div class="seal">{s.cert("c-large")}</div><div><h2 class="big">{t("snah")}</h2><p class="lead">{t("snap")}</p><ul class="ticks">{sn}</ul></div></div></section>'
         return s.page("over-ons", t("about"), b + s.end("2", s.btn(MAPS + '" target="_blank" rel="noopener', t("maps")), s.btn(s.wa(), "WhatsApp", "ghost", WA)))
 
     def p_contact(s):
@@ -282,6 +288,7 @@ def main():
     for f in ("app.js", "foto.js"): shutil.copy(ROOT / "src" / f, OUT / "assets" / f)
     (OUT / "assets/punt.js").write_text((ROOT / "src/punt.js").read_text().replace("/*NL*/[]", (ROOT / "src/nl.json").read_text()).replace("/*SCENES*/", (ROOT / "src/scenes.js").read_text()).replace("/*LOGO*/{}", (ROOT / "src/logo.json").read_text()))
     for f in ("style.css", "foto.css", "punt.css"): (OUT / "assets" / f).write_text(fluid((ROOT / "src" / f).read_text()))
+    for f in ("nen.svg", "sna.png"): shutil.copy(ROOT / "src/cert" / f, OUT / "assets" / f)
     (OUT / "assets/icon.svg").write_text(FAV)
     (OUT / "assets/icon-rood.svg").write_text(FAV.replace("#FF7A1A", "#E3172E"))
     (OUT / "index.html").write_text('<!doctype html><html lang="nl"><meta charset="utf-8"><title>Het Werkt MA</title><meta name="robots" content="noindex"><script>var l=(navigator.language||"nl").slice(0,2);location.replace((["en","pt","ar"].indexOf(l)<0?"nl":l)+"/"+location.search)</script><meta http-equiv="refresh" content="1;url=nl/"><a href="nl/">Het Werkt MA</a></html>')

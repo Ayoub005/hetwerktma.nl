@@ -117,6 +117,8 @@ T = {
  "right1": ("De juiste mensen,", "The right people,", "As pessoas certas,", "الأشخاص المناسبون"),
  "right2": ("op de juiste plek", "in the right place", "no lugar certo", "في المكان المناسب"),
  "valh": ("Waar we voor staan", "What we stand for", "Os nossos valores", "قيمنا"),
+ "certp": ("Het werkt MA B.V. staat in het officiële SNA-register.", "Het werkt MA B.V. is listed in the official SNA register.", "A Het werkt MA B.V. consta no registo oficial da SNA.", "شركة ‎Het werkt MA B.V.‎ مدرجة في سجل SNA الرسمي."),
+ "certb": ("Bekijk het zelf", "Check it yourself", "Confirme aqui", "تحقق بنفسك"),
  "snah": ("SNA-keurmerk", "SNA quality mark", "Selo SNA", "علامة الجودة SNA"),
  "snap": ("Het SNA-keurmerk is er voor uitzendbureaus en onderaannemers. Een onafhankelijke instelling controleert periodiek of we voldoen aan de norm.", "The SNA mark is for employment agencies and subcontractors. An independent body checks regularly that we meet the standard.", "O selo SNA destina-se a agências de trabalho e subempreiteiros. Uma entidade independente verifica periodicamente se cumprimos a norma.", "علامة SNA مخصصة لوكالات التوظيف والمقاولين من الباطن. وتتحقق جهة مستقلة بشكل دوري من التزامنا بالمعيار."),
  # contact
