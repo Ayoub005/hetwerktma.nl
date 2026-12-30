@@ -89,12 +89,10 @@
       man(0, .3, 1, 0, 1); man(-.52, 0, .92, 0, 1); man(.52, 0, .92, 0, 0); man(-.98, -.3, .84, 0, 0); man(.98, -.3, .84, 0, 1); b.push(ring([0, -.73, 0], 1.25, X, [0, 0, .62], 0, .5)); return cloud(b); },
     /* the owner's logo: three people, the middle one red, and the name underneath */
     ma: () => {
-      const b = [], font = '700 126px Archivo, sans-serif', m = document.createElement('canvas').getContext('2d'); m.font = font; if ('letterSpacing' in m) m.letterSpacing = '5px'; const w1 = m.measureText('Het Werkt ').width, w2 = m.measureText('MA').width, k = 862 / (w1 + w2);
-      const pen = f => g => { g.translate(-47, -240); g.lineWidth = 21; f(g); }, arc = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke(); };
-      const sides = pen(g => { arc(g, 359, 332, 38); arc(g, 616, 332, 38); g.stroke(new Path2D('M276 441A83 70 0 0 1 407 383M699 441A83 70 0 0 0 568 383')); });
-      const mid = pen(g => { arc(g, 487.5, 308, 50); g.stroke(new Path2D('M391 453V448A96.5 92 0 0 1 584 448V453')); });
-      const word = (s, x) => pen(g => { g.translate(56, 590); g.scale(k, 1); g.font = font; if ('letterSpacing' in g) g.letterSpacing = '5px'; g.fillText(s, x, 0); });
-      for (const z of [.07, -.07]) { const at = (x, y) => [x, y, z], q = z > 0 ? 1 : .3, S = .00285; b.push(ink(880, 380, sides, at, S, 1.5 * q, 0), ink(880, 380, mid, at, S, 1.3 * q, 1)); if (z > 0) b.push(ink(880, 380, word('Het Werkt', 0), at, S, 4.6, 0), ink(880, 380, word('MA', w1), at, S, 2.1, 1)); }
+      const b = [], pen = f => g => { g.scale(.25, .25); g.translate(-196, -650); g.lineCap = 'round'; f(g); }, ring2 = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke(); }, L = /*LOGO*/{};
+      const sides = pen(g => { g.lineWidth = 58; ring2(g, 1475, 1033, 130); ring2(g, 2363, 1033, 130); g.stroke(new Path2D(L.side)); g.globalCompositeOperation = 'destination-out'; g.lineWidth = 84; g.stroke(new Path2D('M1578 1422A342 342 0 0 1 2259 1422')); });
+      const mid = pen(g => { g.lineWidth = 72; ring2(g, 1918, 925, 176); g.stroke(new Path2D('M1578 1422A342 342 0 0 1 2259 1422')); }), word = d => pen(g => g.fill(new Path2D(d), 'evenodd')), S = .00294;
+      for (const z of [.07, -.07]) { const at = (x, y) => [x, y, z], q = z > 0 ? 1 : .3; b.push(ink(870, 380, sides, at, S, 1.5 * q, 0), ink(870, 380, mid, at, S, 1.3 * q, 1)); if (z > 0) b.push(ink(870, 380, word(L.het), at, S, 4.6, 0), ink(870, 380, word(L.ma), at, S, 2.1, 1)); }
       return cloud(b);
     }
   };

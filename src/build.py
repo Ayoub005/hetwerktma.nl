@@ -15,9 +15,12 @@ PREVIEW = True  # True = hidden from Google. Set to False when the site goes liv
 ORDER = ["transport", "bouw", "schoonmaak", "beveiliging"]
 WA = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.2c-.9.6-1 1.7-.3 3a8.5 8.5 0 0 0 4 3.9c1.3.6 2.4.4 2.9-.6l-2-1.3-1 .8a5.5 5.5 0 0 1-2.5-2.5l.8-1z" fill="currentColor"/></svg>'
 ARROW = '<svg class="i arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-# the owner's own logo, redrawn as lines: three people, the middle one in the accent colour
-MARK = '<svg viewBox="264 246 447 209" aria-hidden="true"><g fill="none" stroke-width="20"><g stroke="currentColor"><circle cx="359" cy="332" r="38"/><circle cx="616" cy="332" r="38"/><path d="M276 441A83 70 0 0 1 407 383M699 441A83 70 0 0 0 568 383" /></g><g stroke="var(--accent)"><circle cx="487.500" cy="308" r="50"/><path d="M391 453V448A96.500 92 0 0 1 584 448V453"/></g></g></svg>'
-FAV = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="217 86 541 541"><rect x="217" y="86" width="541" height="541" rx="120" fill="#0A1017"/><g fill="none" stroke-width="27"><g stroke="#fff"><circle cx="359" cy="332" r="38"/><circle cx="616" cy="332" r="38"/><path d="M276 441A83 70 0 0 1 407 383M699 441A83 70 0 0 0 568 383" /></g><g stroke="#FF7A1A"><circle cx="487.500" cy="308" r="50"/><path d="M391 453V448A96.500 92 0 0 1 584 448V453"/></g></g></svg>'
+# the owner's own logo (src/logo.json holds its exact letters): three people, the middle one in the accent colour
+LOGO = json.loads((pathlib.Path(__file__).parent / "logo.json").read_text())
+def people(side, mid, a=58, b=70): return f'<g fill="none" stroke-linecap="round"><g stroke="{side}" stroke-width="{a}"><circle cx="1475" cy="1033" r="130"/><circle cx="2363" cy="1033" r="130"/><path d="{LOGO["side"]}"/></g><g stroke="{mid}" stroke-width="{b}"><circle cx="1918" cy="925" r="176"/><path d="M1578 1422A342 342 0 0 1 2259 1422"/></g></g>'
+MARK = f'<svg viewBox="1160 710 1518 750" aria-hidden="true">{people("currentColor", "var(--accent)")}</svg>'
+NAME = f'<svg class="nm" viewBox="354 1594 3166 386" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="{LOGO["het"]}"/><path fill="var(--accent)" fill-rule="evenodd" d="{LOGO["ma"]}"/></svg>'
+FAV = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="1009 175 1820 1820"><rect x="1009" y="175" width="1820" height="1820" rx="400" fill="#0A1017"/>{people("#fff", "#FF7A1A", 88, 100)}</svg>'
 
 
 def svg(body, w=8000, x=-600, extra=""):
@@ -87,23 +90,23 @@ class Site:
 <title>{ttl}</title><meta name="description" content="{e(t("meta"))}">{'<meta name="robots" content="noindex">' if PREVIEW else ""}
 <meta property="og:title" content="{e(ttl)}"><meta property="og:description" content="{e(t("meta"))}"><meta name="theme-color" content="#0B1626">{alts}
 <link rel="icon" href="{s.ab}assets/icon{"-rood" if "rood" in s.cls else ""}.svg"><link rel="preload" href="{s.ab}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{s.ab}assets/style.css?v=30">{"".join(f"<link rel=stylesheet href={s.ab}assets/{k}.css?v=30>" for k in s.kit)}{"<link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
+<link rel="stylesheet" href="{s.ab}assets/style.css?v=31">{"".join(f"<link rel=stylesheet href={s.ab}assets/{k}.css?v=31>" for k in s.kit)}{"<link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
 <body class="{cls}"><a class="skip" href="#main">{t("skip")}</a>
-<header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}<b>Het Werkt <i>MA</i></b></a>
+<header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}{NAME}</a>
 <nav class="nav" aria-label="{t("menu")}">{nav}</nav>
 <details class="dd lang"><summary aria-label="{t("language")}: {LANG_NAMES[s.l]}">{s.l.upper()}</summary><div>{langs}</div></details>
 <a class="btn sm cta" href="{s.u("werkgevers")}#aanvraag"><span>{t("request")}</span></a>
 <button class="burger" aria-label="{t("menu")}" aria-expanded="false" aria-controls="mob"><i></i><i></i></button></header>
 <div class="mob" id="mob" inert><nav aria-label="{t("menu")}"><a href="{s.u("vacatures")}">{t("jobs")}</a><a href="{s.u("werkzoekenden")}">{t("seekers")}</a><a href="{s.u("werkgevers")}">{t("employers")}</a><a href="{s.u("over-ons")}">{t("about")}</a><a href="{s.u("contact")}">{t("contact")}</a></nav><div class="msec">{s_links}</div><div class="mlang">{langs}</div></div>
 <main id="main">{body}</main>
-<footer><div class="wrap foot"><div><a class="logo" href="{s.u()}">{MARK}<b>Het Werkt <i>MA</i></b></a><p>{t("meta")}</p><p>{t("zzpok")}</p></div>
+<footer><div class="wrap foot"><div><a class="logo" href="{s.u()}">{MARK}{NAME}</a><p>{t("meta")}</p><p>{t("zzpok")}</p></div>
 <div><h2>{t("sectors")}</h2>{s_links}</div>
 <div><h2>{t("menu")}</h2><a href="{s.u("vacatures")}">{t("jobs")}</a><a href="{s.u("werkgevers")}">{t("employers")}</a><a href="{s.u("werkzoekenden")}">{t("seekers")}</a><a href="{s.u("over-ons")}">{t("about")}</a></div>
 <div><h2>{t("contact")}</h2><a href="tel:+{PHONE}"><bdi>{PHONE_TXT}</bdi></a><a href="mailto:{MAIL}">{MAIL}</a><span><bdi>Tokyostraat 19-H</bdi><br><bdi>1175 RB Lijnden</bdi></span></div></div>
 <div class="wrap legal"><span>© 2026 Het Werkt MA</span>{f"<span>KvK {KVK}</span>" if KVK else ""}{f"<span>BTW {BTW}</span>" if BTW else ""}<a href="{s.u("privacy")}">{t("privacy")}</a><a href="{s.u("voorwaarden")}">{t("terms")}</a><a href="{s.u("cookies")}">{t("cookies")}</a></div></footer>
 <a class="wa" href="{s.wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">{WA}</a>
 {s.dialog()}
-<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=30" defer></script>{"".join(f"<script src={s.ab}assets/{k}.js?v=30 defer></script>" for k in s.kit)}</body></html>'''
+<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=31" defer></script>{"".join(f"<script src={s.ab}assets/{k}.js?v=31 defer></script>" for k in s.kit)}</body></html>'''
 
     def dialog(s):
         t = s.t
@@ -272,7 +275,7 @@ def main():
         shutil.rmtree(OUT / V.dir, ignore_errors=True)
         for l in LANGS: V(l).build()
     for f in ("app.js", "foto.js"): shutil.copy(ROOT / "src" / f, OUT / "assets" / f)
-    (OUT / "assets/punt.js").write_text((ROOT / "src/punt.js").read_text().replace("/*NL*/[]", (ROOT / "src/nl.json").read_text()))
+    (OUT / "assets/punt.js").write_text((ROOT / "src/punt.js").read_text().replace("/*NL*/[]", (ROOT / "src/nl.json").read_text()).replace("/*LOGO*/{}", (ROOT / "src/logo.json").read_text()))
     for f in ("style.css", "foto.css", "punt.css"): (OUT / "assets" / f).write_text(fluid((ROOT / "src" / f).read_text()))
     (OUT / "assets/icon.svg").write_text(FAV)
     (OUT / "assets/icon-rood.svg").write_text(FAV.replace("#FF7A1A", "#E3172E"))

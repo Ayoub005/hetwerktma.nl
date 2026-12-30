@@ -85,12 +85,12 @@
     roads.forEach(r => { const b = $('ol', r).getBoundingClientRect(), p = clamp((vh * .86 - b.top) / (b.height + vh * .38)); $('.road', r).style.setProperty('--p', p); $$('.wheel', r).forEach(w => w.setAttribute('transform', `rotate(${p * 2600})`)); $$('li', r).forEach((l, i) => l.classList.toggle('on', p > i * .235 + .05)); });
     says.forEach(s => { const b = s.getBoundingClientRect(), p = clamp((vh * .82 - b.top) / (b.height + vh * .22)), w = s.children; for (let i = 0; i < w.length; i++) w[i].classList.toggle('on', calm || i / w.length < p); });
   }
-  let last = -1, idle = 0, lastTop = 0;
+  let last = -1, idle = 0;
   const top = $('.top'), wa = $('.wa');
   function frame() {
     const y = scrollY; let busy = y !== last;
     scenes.forEach(s => { if (y < s.top + s.el.offsetHeight + 100) { const o = s.p; draw(s); if (o !== s.p || s.go) busy = true; } });
-    if (y !== last) { ride(); linked(); if (Math.abs(y - lastTop) > 8) { const inScene = scenes.some(s => s.long && !phone.matches && y < s.el.offsetHeight - s.H); top.classList.toggle('hide', y > lastTop && y > 200 && !inScene); lastTop = y; } wa.classList.toggle('off', (phone.matches && map ? y < map.offsetTop + map.offsetHeight - innerHeight * .4 : scenes.some(s => s.long && y < s.el.offsetHeight - s.H * .5))); last = y; }
+    if (y !== last) { ride(); linked(); wa.classList.toggle('off', (phone.matches && map ? y < map.offsetTop + map.offsetHeight - innerHeight * .4 : scenes.some(s => s.long && y < s.el.offsetHeight - s.H * .5))); last = y; }
     idle = busy ? 0 : idle + 1;
     if (idle < 30) requestAnimationFrame(frame); else running = false;
   }
