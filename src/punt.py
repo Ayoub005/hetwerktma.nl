@@ -3,8 +3,9 @@ import build as B
 from content import *
 from foto import Foto
 
-SHAPE = {"transport": "truck", "bouw": "crane", "schoonmaak": "office", "beveiliging": "tower"}
-PAGE = {"vacatures": "ma", "werkgevers": "crane", "werkzoekenden": "office", "over-ons": "truck", "contact": "map", "sectoren": "ma", "404": "tower"}
+# every page has a scene of its own (src/scenes.js); the shapes of the home page are not used anywhere else
+SHAPE = {"transport": "lift", "bouw": "dig", "schoonmaak": "spray", "beveiliging": "eye"}
+PAGE = {"vacatures": "puzzle", "werkgevers": "crew", "werkzoekenden": "hands", "over-ons": "orbit", "contact": "phone", "sectoren": "sign", "404": "cones"}
 
 
 class Punt(Foto):
@@ -18,8 +19,8 @@ class Punt(Foto):
     def askbg(s, photo): return ""
     def aside(s, shape): return f'<div class="fdots"><canvas class="dots" data-shape="{shape}" data-form aria-hidden="true"></canvas></div>'
 
-    def end(s):
-        return B.Site.end(s).replace('<section class="end-cta">', '<section class="end-cta"><canvas class="dots" data-shape="ma" data-night aria-hidden="true"></canvas>')
+    def end(s, n="", *a):   # only the home page closes with the logo
+        return B.Site.end(s, n, *a).replace('<section class="end-cta">', '<section class="end-cta"><canvas class="dots" data-shape="' + {"": "ma", "2": "cup", "3": "lens", "4": "dial"}[n] + '" data-night aria-hidden="true"></canvas>')
 
     def film(s):
         t = s.t

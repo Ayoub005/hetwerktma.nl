@@ -17,6 +17,7 @@ WA = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0
 ARROW = '<svg class="i arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 # the owner's own logo (src/logo.json holds its exact letters): three people, the middle one in the accent colour
 LOGO = json.loads((pathlib.Path(__file__).parent / "logo.json").read_text())
+MAPS = "https://www.google.com/maps/search/?api=1&amp;query=Tokyostraat+19-H+1175+RB+Lijnden"
 def people(side, mid, a=58, b=70): return f'<g fill="none" stroke-linecap="round"><g stroke="{side}" stroke-width="{a}"><circle cx="1475" cy="1033" r="130"/><circle cx="2363" cy="1033" r="130"/><path d="{LOGO["side"]}"/></g><g stroke="{mid}" stroke-width="{b}"><circle cx="1918" cy="925" r="176"/><path d="M1578 1422A342 342 0 0 1 2259 1422"/></g></g>'
 MARK = f'<svg viewBox="1160 710 1518 750" aria-hidden="true">{people("currentColor", "var(--accent)")}</svg>'
 NAME = f'<svg class="nm" viewBox="354 1594 3166 386" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="{LOGO["het"]}"/><path fill="var(--accent)" fill-rule="evenodd" d="{LOGO["ma"]}"/></svg>'
@@ -90,7 +91,7 @@ class Site:
 <title>{ttl}</title><meta name="description" content="{e(t("meta"))}">{'<meta name="robots" content="noindex">' if PREVIEW else ""}
 <meta property="og:title" content="{e(ttl)}"><meta property="og:description" content="{e(t("meta"))}"><meta name="theme-color" content="#0B1626">{alts}
 <link rel="icon" href="{s.ab}assets/icon{"-rood" if "rood" in s.cls else ""}.svg"><link rel="preload" href="{s.ab}assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{s.ab}assets/style.css?v=31">{"".join(f"<link rel=stylesheet href={s.ab}assets/{k}.css?v=31>" for k in s.kit)}{"<link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
+<link rel="stylesheet" href="{s.ab}assets/style.css?v=33">{"".join(f"<link rel=stylesheet href={s.ab}assets/{k}.css?v=33>" for k in s.kit)}{"<link rel=preconnect href=https://images.unsplash.com>" if s.foto else ""}<script>document.documentElement.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("live");if(/kleur=rood/.test(location.search))document.documentElement.classList.add("rood")</script></head>
 <body class="{cls}"><a class="skip" href="#main">{t("skip")}</a>
 <header class="top"><a class="logo" href="{s.u()}" aria-label="Het Werkt MA, {t("home")}">{MARK}{NAME}</a>
 <nav class="nav" aria-label="{t("menu")}">{nav}</nav>
@@ -106,7 +107,7 @@ class Site:
 <div class="wrap legal"><span>© 2026 Het Werkt MA</span>{f"<span>KvK {KVK}</span>" if KVK else ""}{f"<span>BTW {BTW}</span>" if BTW else ""}<a href="{s.u("privacy")}">{t("privacy")}</a><a href="{s.u("voorwaarden")}">{t("terms")}</a><a href="{s.u("cookies")}">{t("cookies")}</a></div></footer>
 <a class="wa" href="{s.wa()}" target="_blank" rel="noopener" aria-label="WhatsApp">{WA}</a>
 {s.dialog()}
-<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=31" defer></script>{"".join(f"<script src={s.ab}assets/{k}.js?v=31 defer></script>" for k in s.kit)}</body></html>'''
+<script id="data" type="application/json">{json.dumps(js, ensure_ascii=False).replace("</", "<\\/")}</script><script src="{s.ab}assets/app.js?v=33" defer></script>{"".join(f"<script src={s.ab}assets/{k}.js?v=33 defer></script>" for k in s.kit)}</body></html>'''
 
     def dialog(s):
         t = s.t
@@ -126,7 +127,7 @@ class Site:
         opt = "" if req else f' <small>({s.t("optional")})</small>'
         a = f'name="{key}" data-label="{s.t(key)}" {"required" if req else ""} {f"autocomplete={auto}" if auto else ""} {extra}'
         inp = f"<textarea rows=4 placeholder=' ' {a}></textarea>" if typ == "area" else f'<input type="{typ}" placeholder=" " {a}>'
-        return f'<label class="f{" wide" if wide else ""}{" up" if typ == "date" else ""}">{inp}<span>{s.t(key)}{opt}</span><i></i><em></em></label>'
+        return f'<label class="f{" wide" if wide else ""}{" up date" if typ == "date" else ""}">{inp}<span>{s.t(key)}{opt}</span><i></i><em></em></label>'
 
     def select(s, key, opts, wide=False):
         return f'<label class="f sel{" wide" if wide else ""}"><select name="{key}" data-label="{s.t(key)}" required><option value="" hidden></option>' + "".join(f"<option>{o}</option>" for o in opts) + f"</select><span>{s.t(key)}</span><i></i><em></em></label>"
@@ -143,7 +144,7 @@ class Site:
 <div class="swd"><div class="deck" aria-live="polite"><div class="end"><h3>{t("deckend")}</h3><button class="btn" data-again><span>{t("again")}</span></button></div></div>
 <div class="acts"><button class="act no" aria-label="{t("no")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button class="act back" aria-label="{t("undo")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="act yes" aria-label="{t("yes")}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg></button></div>{tpl}</div></div></section>'''
 
-    def route(s, steps, head):
+    def route(s, steps, head, photo=""):
         li = "".join(f'<li><span class="stop"></span><h3>{s.x(a)}</h3><p>{s.x(b)}</p></li>' for a, b in steps)
         return f'<section class="route"><div class="wrap"><h2 class="big">{head}</h2><div class="road"><div class="done"></div><div class="mini">{svg(world.TRUCK.replace(chr(34) + "truck" + chr(34), chr(34) + "t2" + chr(34)), 440, 0).replace("0 0 440 900", "0 -168 440 168")}</div></div><ol>{li}</ol></div></section>'
 
@@ -152,9 +153,13 @@ class Site:
         row = lambda a: "".join(f"<span>{n}</span>" for n in a)
         return f'<div class="band" aria-hidden="true"><div class="mq"><div>{row(names[:9])}</div><div>{row(names[:9])}</div></div><div class="mq rev"><div>{row(names[9:])}</div><div>{row(names[9:])}</div></div></div>'
 
-    def end(s):
+    def end(s, n="", one=None, two=None):
+        """The closing words. Every page that has them says something of its own (n = number of the text)."""
         t = s.t
-        return f'<section class="end-cta"><div class="wrap"><h2 class="huge">{t("endh")}</h2><p class="lead">{t("endp")}</p><div class="row">{s.btn(s.wa("msgapply"), "WhatsApp", "", WA)}{s.btn("tel:+" + PHONE, t("callus"), "ghost")}</div></div></section>'
+        return f'<section class="end-cta"><div class="wrap"><h2 class="huge">{t("endh" + n)}</h2><p class="lead">{t("endp" + n)}</p><div class="row">{one or s.btn(s.wa("msgapply"), "WhatsApp", "", WA)}{two or s.btn("tel:+" + PHONE, t("callus"), "ghost")}</div></div></section>'
+
+    def climb(s, steps, head):
+        return f'<section class="climb"><div class="wrap"><h2 class="big">{head}</h2><ol>' + "".join(f"<li><h3>{s.x(a)}</h3><p>{s.x(c)}</p></li>" for a, c in steps) + "</ol></div></section>"
 
     def head(s, h, p, sec, more="", drift=260):
         _, _, cam, *_ = SECTORS[sec]
@@ -188,7 +193,7 @@ class Site:
         rows = "".join(f'<li data-s="{j[0]}" data-q="{e((s.x(j[2]) + " " + s.x(SECTORS[j[0]][3]) + " " + s.x(LOC[j[1]]) + " " + s.x(j[3])).lower())}"><h3>{s.x(j[2])}</h3><p>{s.x(j[3])}</p><span class="meta">{s.x(LOC[j[1]])}<br>{t("contract")}<br>{t("hours")}</span><button class="btn sm" data-job="{e(s.x(j[2]))}"><span>{t("apply")}</span>{ARROW}</button></li>' for j in JOBS)
         opts = f'<option value="">{t("all")}</option>' + "".join(f'<option value="{k}">{s.x(SECTORS[k][3])}</option>' for k in ORDER)
         lst = f'<section class="jobs" id="lijst"><div class="wrap"><h2 class="big">{t("alljobs")}</h2><div class="filter"><label><span>{t("search")}</span><input type="search" id="q"></label><label><span>{t("sector")}</span><select id="fs">{opts}</select></label></div><p class="count" role="status"><b>{len(JOBS)}</b> {t("found")}</p><ul>{rows}</ul><p class="none" hidden>{t("none")}</p></div></section>'
-        return s.page("vacatures", t("jobs"), s.head(t("vach"), t("vacp"), "transport") + s.deck() + lst + s.end())
+        return s.page("vacatures", t("jobs"), s.head(t("vach"), t("vacp"), "transport") + s.deck() + lst + s.end("3", None, s.btn(s.u("werkzoekenden") + "#aanmelden", t("signup"), "ghost")))
 
     def p_emp(s):
         t = s.t
@@ -197,8 +202,8 @@ class Site:
         z = "".join(f'<div><h3>{s.x(a)}</h3><p>{s.x(b)}</p></div>' for a, b in ZZP)
         form = f'<section class="ask" id="aanvraag">{s.askbg("plan")}<div class="wrap two"><div><h2 class="big">{t("formh")}</h2><p class="lead">{t("formp")}</p><output class="crew" aria-hidden="true"></output>{s.aside("team")}</div><form data-msg="{e(t("msgstaff"))}">{s.prog()}{s.field("company", "organization")}{s.field("person", "name")}{s.field("phone", "tel", "tel")}{s.field("email", "email", "email", False)}{s.select("sector", [s.x(SECTORS[k][3]) for k in ORDER]).replace('"f sel"', '"f sel wide"', 1)}<label class="wide rng"><span>{t("howmany")}</span><b class="hm">5</b><input type="range" min="1" max="50" value="5" name="n" data-label="{t("howmany")}"></label>{s.field("start", "", "date", False)}{s.field("where", "", "text", False)}{s.field("message", "", "area", False, True)}{s.consent()}{s.send()}</form></div></section>'
         b = s.head(t("eh"), t("ep"), "bouw", f'<div class="row">{s.btn("#aanvraag", t("request"))}</div>')
-        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("whyh")}</h2><ul class="lines">{wy}</ul></div></section><section class="serv"><div class="wrap"><h2 class="big">{t("servh")}</h2><ul>{sv}</ul></div></section>' + form
-        b += s.route(ESTEPS, t("howh")) + f'<section class="zzp"><div class="wrap"><h2 class="big">{t("zzph")}</h2><div class="vs">{z}</div><a class="tl" href="https://www.abu.nl/cao" target="_blank" rel="noopener">{t("caolink")} {ARROW}</a></div></section>'
+        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("whye")}</h2><ul class="way w-slip">{wy}</ul></div></section><section class="serv"><div class="wrap"><h2 class="big">{t("servh")}</h2><ul>{sv}</ul></div></section>' + form
+        b += s.route(ESTEPS, t("howh"), "plan") + f'<section class="zzp"><div class="wrap"><h2 class="big">{t("zzph")}</h2><div class="vs">{z}</div><a class="tl" href="https://www.abu.nl/cao" target="_blank" rel="noopener">{t("caolink")} {ARROW}</a></div></section>'
         return s.page("werkgevers", t("employers"), b)
 
     def p_seek(s):
@@ -206,7 +211,7 @@ class Site:
         pk = "".join(f'<li><h3>{s.x(a)}</h3><p>{s.x(b)}</p></li>' for a, b in PERKS)
         form = f'<section class="ask" id="aanmelden">{s.askbg("forklift")}<div class="wrap two"><div><h2 class="big">{t("signup")}</h2><p class="lead">{t("cvnote")}</p>{s.ticks(FREE)}{s.aside("badge")}</div><form data-msg="{e(t("msgapply"))}">{s.prog()}{s.field("name", "name")}{s.field("phone", "tel", "tel")}{s.field("email", "email", "email", False)}{s.select("job", [s.x(j[2]) for j in sorted(JOBS, key=lambda j: ORDER.index(j[0]))])}{s.field("message", "", "area", False, True)}{s.consent()}{s.send()}</form></div></section>'
         b = s.head(t("wh"), t("wp"), "schoonmaak", f'<div class="row">{s.btn("#aanmelden", t("signup"))}{s.btn(s.u("vacatures"), t("viewjobs"), "ghost")}</div>')
-        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("whatyou")}</h2><ul class="lines">{pk}</ul></div></section>' + s.route(STEPS, t("routeh")) + form
+        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("whatyou")}</h2><ul class="way w-talk">{pk}</ul></div></section>' + s.climb(STEPS, t("four")) + form
         return s.page("werkzoekenden", t("seekers"), b)
 
     def p_about(s):
@@ -214,14 +219,14 @@ class Site:
         v = "".join(f'<li><h3>{s.x(a)}</h3><p>{s.x(b)}</p></li>' for a, b in VALUES)
         sn = "".join(f"<li>{s.x(a)}</li>" for a in SNA)
         b = s.head(t("ah"), t("ap"), "transport") + f'<section class="story"><div class="wrap"><p class="say">{t("a1")}</p><p class="say">{t("a2")}</p><p class="say">{t("a3")}</p></div></section>' + "<section class=nums><div class=wrap><dl class=stats>" + "".join(f"<div><dt>{s.x(l)}</dt><dd>" + (f"<span data-n={n}>{n}</span>{x}" if n else x) + "</dd></div>" for n, x, l in STATS) + "</dl></div></section>"
-        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("valh")}</h2><ul class="lines">{v}</ul></div></section><section class="sna"><div class="wrap two"><div class="seal"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="ring" pathLength="100" d="M100 12a88 88 0 1 1-.1 0"/><path class="tick" pathLength="100" d="M62 104l27 27 50-58"/></svg></div><div><h2 class="big">{t("snah")}</h2><p class="lead">{t("snap")}</p><ul class="ticks">{sn}</ul></div></div></section>'
-        return s.page("over-ons", t("about"), b + s.end())
+        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("valh")}</h2><ul class="way w-four">{v}</ul></div></section><section class="sna"><div class="wrap two"><div class="seal"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="ring" pathLength="100" d="M100 12a88 88 0 1 1-.1 0"/><path class="tick" pathLength="100" d="M62 104l27 27 50-58"/></svg></div><div><h2 class="big">{t("snah")}</h2><p class="lead">{t("snap")}</p><ul class="ticks">{sn}</ul></div></div></section>'
+        return s.page("over-ons", t("about"), b + s.end("2", s.btn(MAPS + '" target="_blank" rel="noopener', t("maps")), s.btn(s.wa(), "WhatsApp", "ghost", WA)))
 
     def p_contact(s):
         t = s.t
         d = t("days").split("|")
         b = s.head(t("ch"), t("cp"), "beveiliging", f'<div class="row">{s.btn(s.wa(), "WhatsApp", "", WA)}{s.btn("tel:+" + PHONE, f"<bdi>{PHONE_TXT}</bdi>", "ghost", "")}</div>')
-        b += f'<section class="ask">{s.askbg("office")}<div class="wrap two"><div class="info"><p class="now"></p><div class="igrid"><div><h2>{t("openh")}</h2><table><tr><th>{d[0]}</th><td><bdi>08:00 – 18:00</bdi></td></tr><tr><th>{d[1]}</th><td><bdi>09:00 – 13:00</bdi></td></tr><tr><th>{d[2]}</th><td>{d[3]}</td></tr></table></div><div><h2>{t("address")}</h2><p><bdi>Tokyostraat 19-H</bdi><br><bdi>1175 RB Lijnden</bdi><br>{t("country")}</p></div><div><h2>{t("phoneh")}</h2><p><a href="tel:+{PHONE}"><bdi>{PHONE_TXT}</bdi></a></p></div><div><h2>{t("email")}</h2><p><a href="mailto:{MAIL}">{MAIL}</a></p></div></div><a class="tl" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Tokyostraat+19-H+1175+RB+Lijnden">{t("maps")} {ARROW}</a>{s.aside("plane")}</div><form data-msg="{e(t("msgq"))}"><div class="wide fh"><h2 class="big">{t("writeh")}</h2><p>{t("writep")}</p></div>{s.prog()}{s.field("first", "given-name")}{s.field("last", "family-name")}{s.field("email", "email", "email", False)}{s.field("phone", "tel", "tel")}{s.select("subject", [t("wantwork"), t("wantstaff"), t("question"), t("complaint")], True)}{s.field("message", "", "area", True, True)}{s.consent()}{s.send()}</form></div></section>'
+        b += f'<section class="ask">{s.askbg("office")}<div class="wrap two"><div class="info"><p class="now"></p><div class="igrid"><div><h2>{t("openh")}</h2><table><tr><th>{d[0]}</th><td><bdi>08:00 – 18:00</bdi></td></tr><tr><th>{d[1]}</th><td><bdi>09:00 – 13:00</bdi></td></tr><tr><th>{d[2]}</th><td>{d[3]}</td></tr></table></div><div><h2>{t("address")}</h2><p><bdi>Tokyostraat 19-H</bdi><br><bdi>1175 RB Lijnden</bdi><br>{t("country")}</p></div><div><h2>{t("phoneh")}</h2><p><a href="tel:+{PHONE}"><bdi>{PHONE_TXT}</bdi></a></p></div><div><h2>{t("email")}</h2><p><a href="mailto:{MAIL}">{MAIL}</a></p></div></div><a class="tl" target="_blank" rel="noopener" href="{MAPS}">{t("maps")} {ARROW}</a>{s.aside("plane")}</div><form data-msg="{e(t("msgq"))}"><div class="wide fh"><h2 class="big">{t("writeh")}</h2><p>{t("writep")}</p></div>{s.prog()}{s.field("first", "given-name")}{s.field("last", "family-name")}{s.field("email", "email", "email", False)}{s.field("phone", "tel", "tel")}{s.select("subject", [t("wantwork"), t("wantstaff"), t("question"), t("complaint")], True)}{s.field("message", "", "area", True, True)}{s.consent()}{s.send()}</form></div></section>'
         return s.page("contact", t("contact"), b)
 
     def p_sector(s, k):
@@ -231,12 +236,12 @@ class Site:
         rows = "".join(f'<li><h3>{s.x(j[2])}</h3><p>{s.x(j[3])}</p><span class="meta">{s.x(LOC[j[1]])}<br>{t("contract")}<br>{t("hours")}</span><button class="btn sm" data-job="{e(s.x(j[2]))}"><span>{t("apply")}</span>{ARROW}</button></li>' for j in JOBS if j[0] == k)
         oth = "".join(f'<a class="pic sk-{o}" href="{s.u("sectoren/" + SECTORS[o][0])}">{s.crop(o)}<span><time>{SECTORS[o][1]}</time>{s.x(SECTORS[o][3])}</span></a>' for o in ORDER if o != k)
         b = s.head(s.x(name), s.x(p), k, f'<div class="row">{s.btn("#lijst", t("viewjobs"))}{s.btn(s.u("werkgevers") + "#aanvraag", t("request"), "ghost")}</div>')
-        b += f'<section class="perks"><div class="wrap"><h2 class="big">{t("why")}</h2><ul class="lines">{w}</ul></div></section><section class="jobs" id="lijst"><div class="wrap"><h2 class="big">{t("roles")}</h2><ul>{rows}</ul></div></section><section class="others"><div class="wrap"><h2 class="big">{t("other")}</h2><div class="pics">{oth}</div></div></section>'
+        b += f'<section class="perks"><div class="wrap"><h2 class="big">{s.x(SECHEAD[k][0])}</h2><ul class="way w-{k}">{w}</ul></div></section><section class="jobs" id="lijst"><div class="wrap"><h2 class="big">{s.x(SECHEAD[k][1])}</h2><ul>{rows}</ul></div></section><section class="others"><div class="wrap"><h2 class="big">{t("other")}</h2><div class="pics">{oth}</div></div></section>'
         return s.page("sectoren/" + slug, s.x(name), b)
 
     def p_sectors(s):
         pics = "".join(f'<a class="pic sk-{o}" href="{s.u("sectoren/" + SECTORS[o][0])}">{s.crop(o)}<span><time>{SECTORS[o][1]}</time>{s.x(SECTORS[o][3])}</span></a>' for o in ORDER)
-        return s.page("sectoren", s.t("sectors"), s.head(s.t("sectors"), s.t("herop"), "bouw") + f'<section class="others"><div class="wrap"><div class="pics four">{pics}</div></div></section>' + s.end())
+        return s.page("sectoren", s.t("sectors"), s.head(s.t("sectors"), s.t("herop"), "bouw") + f'<section class="others"><div class="wrap"><div class="pics four">{pics}</div></div></section>' + s.end("4"))
 
     def p_legal(s, slug, key):
         body = "".join(f"<h2>{s.x(a)}</h2><p>{s.x(b)}</p>" for a, b in LEGAL[slug])
@@ -275,7 +280,7 @@ def main():
         shutil.rmtree(OUT / V.dir, ignore_errors=True)
         for l in LANGS: V(l).build()
     for f in ("app.js", "foto.js"): shutil.copy(ROOT / "src" / f, OUT / "assets" / f)
-    (OUT / "assets/punt.js").write_text((ROOT / "src/punt.js").read_text().replace("/*NL*/[]", (ROOT / "src/nl.json").read_text()).replace("/*LOGO*/{}", (ROOT / "src/logo.json").read_text()))
+    (OUT / "assets/punt.js").write_text((ROOT / "src/punt.js").read_text().replace("/*NL*/[]", (ROOT / "src/nl.json").read_text()).replace("/*SCENES*/", (ROOT / "src/scenes.js").read_text()).replace("/*LOGO*/{}", (ROOT / "src/logo.json").read_text()))
     for f in ("style.css", "foto.css", "punt.css"): (OUT / "assets" / f).write_text(fluid((ROOT / "src" / f).read_text()))
     (OUT / "assets/icon.svg").write_text(FAV)
     (OUT / "assets/icon-rood.svg").write_text(FAV.replace("#FF7A1A", "#E3172E"))

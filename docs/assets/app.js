@@ -103,7 +103,7 @@
   window.HWsteps = (el, count, show) => {
     if (!TOUCH || !el) return null; root.classList.add('step');
     const next = el.nextElementSibling, high = () => el.offsetHeight, jump = y => scrollTo({ top: y, behavior: 'instant' });
-    let i = 0, below = scrollY >= high() - 3, glide = 0, x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, mode = 'free', down = false, lastY = scrollY, up = false, timer = 0, h0 = high();
+    let i = 0, below = scrollY >= high() - 3, glide = 0, x0 = 0, y0 = 0, t0 = 0, dx = 0, dy = 0, mode = 'free', late = false, down = false, lastY = scrollY, up = false, timer = 0, h0 = high();
     const set = n => { i = clamp(n, 0, count - 1); show(i); };
     /* the only thing that moves the page between the film and the section below; it can be turned round halfway */
     const to = b => {
@@ -113,7 +113,7 @@
     };
     const swipe = d => { if (d > 0) { if (below) return; i === count - 1 || scrollY > 3 ? to(true) : set(i + 1); } else if (below || scrollY > 3) to(false); else set(i - 1); };
     const start = film => e => {
-      if (e.touches.length > 1) { mode = 'free'; return; } const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = e.timeStamp; dx = dy = 0;
+      if (e.touches.length > 1) { mode = 'free'; return; } const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = e.timeStamp; dx = dy = 0; late = !!glide;
       mode = film || glide ? 'mine' : Math.abs(scrollY - high()) < 5 ? 'edge' : 'free';
     };
     const move = e => {
@@ -124,6 +124,8 @@
       if (mode === 'mine' && Math.abs(dy) > 22 && Math.abs(dy) > Math.abs(dx) * .8) { mode = 'done'; swipe(-dy); }
     };
     const end = e => { const c = e.changedTouches && e.changedTouches[0]; if (c && mode === 'mine') { dx = c.clientX - x0; dy = c.clientY - y0; } if (mode === 'mine' && e.type === 'touchend' && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) && e.timeStamp - t0 < 500) { if (e.cancelable) e.preventDefault(); swipe(-dy); } mode = 'free'; };
+    /* a finger that lands while the page still glides stops nothing and presses nothing */
+    addEventListener('click', e => { if (late && e.isTrusted) { e.preventDefault(); e.stopPropagation(); } late = false; }, true);
     [el, next].forEach(n => { if (!n) return; n.addEventListener('touchstart', start(n === el), { passive: true }); n.addEventListener('touchmove', move, { passive: false }); n.addEventListener('touchend', end); n.addEventListener('touchcancel', end); });
     /* coming back up from further down the page: always land on the film or on the section, never between */
     const settle = () => { const y = scrollY, h = high(); if (down || glide) return; if (y >= h - 3) { below = true; return; } if (y <= 0) { below = false; return; } to(up ? y > h * .9 : y > h * .1); }, later = () => { clearTimeout(timer); timer = setTimeout(settle, 110); };
@@ -159,7 +161,7 @@
   /* ---- reveal and counters ---- */
   if (!calm && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); e.target.classList.add('in'); }), { rootMargin: '0px 0px -8% 0px' });
-    $$('main section:not(.drive) :is(.big,.serv li,.lines li,.pic,.vs>div,.deck,form>*),main .serv li').forEach(el => { el.classList.add('rv'); el.style.transitionDelay = (el.matches('li,.pic,form>*') ? [...el.parentNode.children].indexOf(el) % 4 * .07 : 0) + 's'; io.observe(el); });
+    $$('main section:not(.drive) :is(.big,.serv li,.lines li,.way li,.climb li,.pic,.vs>div,.deck,form>*),main .serv li').forEach(el => { el.classList.add('rv'); el.style.transitionDelay = (el.matches('li,.pic,form>*') ? [...el.parentNode.children].indexOf(el) % 4 * .07 : 0) + 's'; io.observe(el); });
     $$('.seal').forEach(e => io.observe(e));
     const co = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; co.unobserve(e.target); const n = +e.target.dataset.n, t0 = performance.now(), from = n > 1000 ? n - 60 : 0; (function f(t) { const q = clamp((t - t0) / 1500); e.target.textContent = Math.round(mix(from, n, 1 - (1 - q) ** 4)); if (q < 1) requestAnimationFrame(f); })(t0); }));
     $$('[data-n]').forEach(e => co.observe(e));
@@ -167,6 +169,7 @@
 
   /* the last section has its own WhatsApp button, so the bubble steps aside */
   const jobs = $('.sw .deck') || $('.deck'); if (jobs && 'IntersectionObserver' in window) new IntersectionObserver(e => root.classList.toggle('atdeck', e[0].isIntersecting), { threshold: .35 }).observe(jobs);
+  if ('IntersectionObserver' in window) { const lists = new Set(), lo = new IntersectionObserver(es => { es.forEach(e => lists[e.isIntersecting ? 'add' : 'delete'](e.target)); root.classList.toggle('atlist', lists.size > 0); }, { rootMargin: '-82% 0px 0px 0px' }); $$('.jobs ul').forEach(l => lo.observe(l)); }
   const fin = $('.end-cta .row'); if (fin && 'IntersectionObserver' in window) new IntersectionObserver(e => root.classList.toggle('atend', e[0].isIntersecting)).observe(fin);
 
   /* ---- match dialog + confetti ---- */
@@ -209,6 +212,49 @@
     if (!calm) new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); const c = cards().pop(); setTimeout(() => c && c.isConnected && c.animate([{ transform: 'none' }, { transform: 'translateX(70px) rotate(5deg)' }, { transform: 'translateX(-50px) rotate(-4deg)' }, { transform: 'none' }], { duration: 1500, easing: 'ease-in-out' }), 800); } }, { threshold: .6 }).observe(deck);
   }
 
+  /* ---- our own lists and calendar instead of the ones of the browser (without script the normal ones stay) ---- */
+  const lang = root.lang, loc = { nl: 'nl-NL', en: 'en-GB', pt: 'pt-PT', ar: 'ar-u-nu-latn' }[lang] || 'nl-NL', SAY = { nl: ['Vorige maand', 'Volgende maand', 'Wissen', 'Kies een datum'], en: ['Previous month', 'Next month', 'Clear', 'Choose a date'], pt: ['Mês anterior', 'Mês seguinte', 'Limpar', 'Escolha uma data'], ar: ['الشهر السابق', 'الشهر التالي', 'مسح', 'اختر تاريخًا'] }[lang] || [];
+  let shut = null, uid = 0;
+  const popup = (btn, cls) => {
+    if (shut) shut(); const host = btn.closest('label'), pop = document.createElement('div'), dark = getComputedStyle(btn).colorScheme === 'dark'; pop.className = 'pop ' + cls + (dark ? ' dk' : ''); (btn.closest('dialog') || document.body).append(pop); host.classList.add('open'); btn.setAttribute('aria-expanded', 'true');
+    const place = () => { const r = btn.getBoundingClientRect(), dlg = btn.closest('dialog'), o = dlg ? dlg.getBoundingClientRect() : { left: -scrollX, top: -scrollY }, w = cls === 'cal' ? Math.min(Math.max(r.width, 300), 352, innerWidth - 24) : r.width, under = innerHeight - r.bottom - 14, over = r.top - ($('.top') ? $('.top').getBoundingClientRect().bottom : 0) - 14; pop.style.width = w + 'px'; pop.style.maxHeight = ''; const h = pop.scrollHeight + 4, up = h > under && over > under; if (cls !== 'cal') pop.style.maxHeight = Math.max(170, up ? over : under) + 'px'; const hh = Math.min(h, pop.offsetHeight); pop.classList.toggle('up', up); pop.style.left = clamp(root.dir === 'rtl' ? r.right - w : r.left, 12, innerWidth - w - 12) - o.left + 'px'; pop.style.top = (up ? r.top - hh - 8 : r.bottom + 8) - o.top + 'px'; };
+    const out = e => { if (!pop.contains(e.target) && !host.contains(e.target)) shut(); }, away = () => shut();
+    shut = back => { shut = null; pop.remove(); host.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); btn.removeAttribute('aria-activedescendant'); removeEventListener('pointerdown', out, true); removeEventListener('resize', away); if (back === true) btn.focus({ preventScroll: true }); };
+    addEventListener('pointerdown', out, true); addEventListener('resize', away); return { pop, place };
+  };
+  const dress = (x, role) => {
+    const host = x.closest('label'), btn = document.createElement('button'), name = $('span', host); btn.type = 'button'; btn.className = 'pick'; btn.id = 'pk' + ++uid; name.id = name.id || 'pn' + uid; btn.innerHTML = `<b id="pv${uid}"></b>`; btn.setAttribute('aria-labelledby', `${name.id} pv${uid}`); btn.setAttribute('aria-haspopup', role); btn.setAttribute('aria-expanded', 'false'); if (x.required) btn.setAttribute('aria-required', 'true');
+    x.before(btn); x.classList.add('nat'); x.tabIndex = -1; x.setAttribute('aria-hidden', 'true'); x.focus = o => btn.focus(o);
+    const proto = Object.getPrototypeOf(x), d = Object.getOwnPropertyDescriptor(proto, 'value');
+    const show = () => { const t = x.type === 'date' ? (x.value ? new Intl.DateTimeFormat(loc, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(x.value + 'T12:00')) : '') : (x.selectedOptions[0] ? x.selectedOptions[0].textContent : ''); $('b', btn).textContent = t; host.classList.toggle('has', !!t); };
+    Object.defineProperty(x, 'value', { configurable: true, get() { return d.get.call(x); }, set(v) { d.set.call(x, v); show(); } });
+    const set = v => { x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }; show(); return { btn, set, host };
+  };
+  $$('select').forEach(x => {
+    const { btn, set } = dress(x, 'listbox'); let ul = null, at = 0, typed = '', tt = 0; btn.setAttribute('role', 'combobox'); const opts = [...x.options].filter(o => !o.hidden);
+    const mark = n => { at = clamp(n, 0, opts.length - 1); [...ul.children].forEach((l, i) => l.classList.toggle('at', i === at)); const l = ul.children[at]; btn.setAttribute('aria-activedescendant', l.id); if (l.offsetTop < ul.scrollTop) ul.scrollTop = l.offsetTop - 6; else if (l.offsetTop + l.offsetHeight > ul.scrollTop + ul.clientHeight) ul.scrollTop = l.offsetTop + l.offsetHeight - ul.clientHeight + 6; };
+    const choose = n => { shut(true); set(opts[n].value); };
+    const open = () => { const p = popup(btn, 'list'); ul = p.pop; ul.id = btn.id + 'l'; ul.setAttribute('role', 'listbox'); ul.setAttribute('aria-labelledby', btn.getAttribute('aria-labelledby').split(' ')[0]); btn.setAttribute('aria-controls', ul.id); const sel = opts.findIndex(o => o.selected);
+      opts.forEach((o, i) => { const l = document.createElement('div'); l.id = `${ul.id}${i}`; l.setAttribute('role', 'option'); l.setAttribute('aria-selected', i === sel); l.textContent = o.textContent; l.onpointermove = () => at !== i && mark(i); l.onclick = () => choose(i); ul.append(l); }); p.place(); mark(sel < 0 ? 0 : sel); };
+    const on = () => btn.getAttribute('aria-expanded') === 'true';
+    btn.onclick = e => { e.preventDefault(); on() ? shut() : open(); }; btn.onblur = () => setTimeout(() => { if (on() && document.activeElement !== btn) shut(); }, 120);
+    btn.onkeydown = e => { const k = e.key; if (!on()) { if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(k)) { e.preventDefault(); open(); } else if (k.length === 1 && /\S/.test(k)) open(); else return; if (k.length !== 1 || k === ' ') return; }
+      if (k === 'ArrowDown') mark(at + 1); else if (k === 'ArrowUp') mark(at - 1); else if (k === 'Home') mark(0); else if (k === 'End') mark(opts.length - 1); else if (k === 'Enter' || k === ' ') choose(at); else if (k === 'Escape') shut(true); else if (k === 'Tab') { choose(at); return; } else if (k.length === 1) { clearTimeout(tt); tt = setTimeout(() => typed = '', 700); typed += k.toLowerCase(); const n = opts.findIndex(o => o.textContent.toLowerCase().startsWith(typed)); if (n >= 0) mark(n); } else return; e.preventDefault(); e.stopPropagation(); };
+  });
+  $$('input[type=date]').forEach(x => {
+    const { btn, set, host } = dress(x, 'dialog'); host.classList.remove('up'); const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, day = (y, m, d) => new Date(y, m, d, 12), today = day(...(t => [t.getFullYear(), t.getMonth(), t.getDate()])(new Date())), arrow = r => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${r ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'}"/></svg>`;
+    const open = () => {
+      const p = popup(btn, 'cal'), pop = p.pop; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', SAY[3]); let cur = x.value ? new Date(x.value + 'T12:00') : today;
+      const draw = focus => { const y = cur.getFullYear(), m = cur.getMonth(), first = day(y, m, 1), lead = (first.getDay() + 6) % 7, n = day(y, m + 1, 0).getDate(), rtl = root.dir === 'rtl', past = day(y, m, 0) < today;
+        pop.innerHTML = `<div class="ch"><button type="button" class="nv" aria-label="${SAY[0]}" ${past ? 'disabled' : ''}>${arrow(rtl)}</button><b aria-live="polite">${new Intl.DateTimeFormat(loc, { month: 'long', year: 'numeric' }).format(first)}</b><button type="button" class="nv" aria-label="${SAY[1]}">${arrow(!rtl)}</button></div><div class="cg">${[0, 1, 2, 3, 4, 5, 6].map(i => `<i>${new Intl.DateTimeFormat(loc, { weekday: lang === 'ar' ? 'narrow' : 'short' }).format(day(2024, 0, 1 + i)).replace('.', '').slice(0, 3)}</i>`).join('')}${Array.from({ length: n }, (_, i) => { const d = day(y, m, i + 1), v = iso(d); return `<button type="button" data-d="${v}" ${i ? '' : `style="grid-column-start:${lead + 1}"`} tabindex="${i + 1 === cur.getDate() ? 0 : -1}" ${d < today ? 'disabled' : ''} class="${v === x.value ? 'on' : ''} ${v === iso(today) ? 'td' : ''}" aria-label="${new Intl.DateTimeFormat(loc, { dateStyle: 'full' }).format(d)}" ${v === x.value ? 'aria-current="date"' : ''}>${i + 1}</button>`; }).join('')}</div>${x.value ? `<button type="button" class="cx">${SAY[2]}</button>` : ''}`;
+        const [a, b] = $$('.nv', pop), step = d => { const t = day(y, m + d, 1); cur = day(t.getFullYear(), t.getMonth(), Math.min(cur.getDate(), day(t.getFullYear(), t.getMonth() + 1, 0).getDate())); if (cur < today) cur = today; draw(false); $$('.nv', pop)[d > 0 ? 1 : 0].focus({ preventScroll: true }); }; a.onclick = () => step(-1); b.onclick = () => step(1); const c = $('.cx', pop); if (c) c.onclick = () => { shut(true); set(''); }; p.place(); if (focus) { const f = $(`[data-d="${iso(cur)}"]`, pop); if (f) f.focus({ preventScroll: true }); } };
+      pop.onclick = e => { const b = e.target.closest('[data-d]'); if (b && !b.disabled) { shut(true); set(b.dataset.d); } };
+      pop.onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); shut(true); return; } if (e.key === 'Tab') { const f = $$('button:not([disabled]):not([tabindex="-1"])', pop), i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); return; } if (!e.target.dataset.d) return; const s = root.dir === 'rtl' ? -1 : 1, mv = { ArrowLeft: -s, ArrowRight: s, ArrowUp: -7, ArrowDown: 7, Home: -((cur.getDay() + 6) % 7), End: 6 - (cur.getDay() + 6) % 7 }[e.key]; let t; if (mv !== undefined) t = day(cur.getFullYear(), cur.getMonth(), cur.getDate() + mv); else if (e.key === 'PageUp') t = day(cur.getFullYear(), cur.getMonth() - 1, cur.getDate()); else if (e.key === 'PageDown') t = day(cur.getFullYear(), cur.getMonth() + 1, cur.getDate()); else return; e.preventDefault(); cur = t < today ? today : t; draw(true); };
+      draw(true);
+    };
+    btn.onclick = e => { e.preventDefault(); btn.getAttribute('aria-expanded') === 'true' ? shut() : open(); }; btn.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); open(); } };
+  });
+
   /* ---- job list filter ---- */
   const q = $('#q'), fs = $('#fs');
   if (q) { const run = () => { let n = 0; $$('.jobs li').forEach(l => { const ok = (!fs.value || l.dataset.s === fs.value) && q.value.toLowerCase().trim().split(/\s+/).every(w => l.dataset.q.includes(w)); l.hidden = !ok; n += ok; }); $('.count b').textContent = n; $('.none').hidden = n > 0; }; q.oninput = fs.onchange = run; }
@@ -224,14 +270,14 @@
   /* ---- forms: nothing is stored, the message opens in WhatsApp or the mail app ---- */
   $$('form[data-msg]').forEach(f => {
     f.noValidate = true; const need = $$('[required]', f), box = x => x.closest('.f,.check'), say = x => x.type === 'checkbox' ? D.tick : x.validity.typeMismatch ? D.badmail : D.need;
-    const mark = (x, bad) => { const b = box(x), m = $('em', b); if (!b) return; b.classList.toggle('bad', bad); m.textContent = bad ? say(x) : ''; if (bad) { x.setAttribute('aria-invalid', 'true'); m.id = m.id || 'e' + Math.random().toString(36).slice(2, 8); x.setAttribute('aria-describedby', m.id); } else x.removeAttribute('aria-invalid'); };
+    const mark = (x, bad) => { const b = box(x), m = $('em', b); if (!b) return; b.classList.toggle('bad', bad); m.textContent = bad ? say(x) : ''; if (bad) { x.setAttribute('aria-invalid', 'true'); m.id = m.id || 'e' + Math.random().toString(36).slice(2, 8); x.setAttribute('aria-describedby', m.id); } else x.removeAttribute('aria-invalid'); const p = $('.pick', b); if (p) { p.toggleAttribute('aria-invalid', false); if (bad) { p.setAttribute('aria-invalid', 'true'); p.setAttribute('aria-describedby', m.id); } } };
     const fill = () => { const p = need.length ? need.filter(x => x.type === 'checkbox' ? x.checked : x.value.trim() && x.validity.valid).length / need.length : 0; f.style.setProperty('--fp', p); f.classList.toggle('full', p === 1); f.dispatchEvent(new CustomEvent('fill', { detail: p })); };
     f.addEventListener('input', e => { const x = e.target, b = box(x); if (b && b.classList.contains('bad') && x.checkValidity()) mark(x, false); if ('grow' in x.dataset) { x.style.height = 'auto'; x.style.height = x.scrollHeight + 2 + 'px'; } f.classList.remove('sent'); fill(); });
     f.addEventListener('change', fill); f.addEventListener('focusout', e => { const x = e.target; if (x.matches('input,textarea') && x.value && !x.checkValidity()) mark(x, true); }); fill();
     f.addEventListener('submit', e => {
       e.preventDefault(); const wrong = $$('input,select,textarea', f).filter(x => !x.checkValidity() || (x.required && x.type !== 'checkbox' && !x.value.trim())); $$('input:not([type=hidden],[type=range]),select,textarea', f).forEach(x => mark(x, wrong.includes(x)));
       if (wrong.length) { if (!calm) wrong.forEach(x => box(x).animate([0, -7, 6, -4, 2, 0].map(v => ({ translate: v + 'px' })), { duration: 420, easing: 'ease-out' })); wrong[0].focus(); return; }
-      const lines = $$('[data-label]', f).filter(x => x.value).map(x => `${x.dataset.label}: ${x.value}`), text = [f.dataset.msg, '', ...lines].join('\n'), enc = encodeURIComponent;
+      const lines = $$('[data-label]', f).filter(x => x.value).map(x => `${x.dataset.label}: ${x.type === 'date' ? x.value.split('-').reverse().join('-') : x.value}`), text = [f.dataset.msg, '', ...lines].join('\n'), enc = encodeURIComponent;
       if (e.submitter && e.submitter.value === 'mail') location.href = `mailto:${D.mail}?subject=${enc(f.dataset.msg)}&body=${enc(text)}`; else window.open(`https://wa.me/${D.wa}?text=${enc(text)}`, '_blank', 'noopener');
       $('.ok', f).textContent = $('.ok', f).dataset.ok; f.classList.add('sent'); f.dispatchEvent(new CustomEvent('done'));
     });

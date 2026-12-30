@@ -48,12 +48,12 @@ class Foto(B.Site):
         n = PAGE.get(s.slug) or SEC[sec][0]
         return f'<section class="ph"><div class="phi">{s.img(n, "", "100vw", True)}</div><div class="wrap pht"><h1 class="huge">{h}</h1><p class="lead">{p}</p>{more}</div></section>'
 
-    def end(s):
-        return super().end().replace('<section class="end-cta">', f'<section class="end-cta"><div class="ebg">{s.img("night")}</div>')
+    def end(s, n="", *a):
+        return super().end(n, *a).replace('<section class="end-cta">', f'<section class="end-cta"><div class="ebg">{s.img({"": "night", "2": "dawn", "3": "plan", "4": "door"}[n])}</div>')
 
-    def route(s, steps, head):
+    def route(s, steps, head, photo="office"):
         li = "".join(f'<li><span class="stop"></span><h3>{s.x(a)}</h3><p>{s.x(b)}</p></li>' for a, b in steps)
-        return f'<section class="route"><div class="wrap rt"><div class="rtp"><div class="shot">{s.img("office", "", "(max-width:900px) 92vw, 44vw")}</div></div><div><h2 class="big">{head}</h2><div class="road"></div><ol>{li}</ol></div></div></section>'
+        return f'<section class="route"><div class="wrap rt"><div class="rtp"><div class="shot">{s.img(photo, "", "(max-width:900px) 92vw, 44vw")}</div></div><div><h2 class="big">{head}</h2><div class="road"></div><ol>{li}</ol></div></div></section>'
 
     def p_home(s):
         t = s.t
@@ -77,7 +77,7 @@ class Foto(B.Site):
         return super().p_about().replace('<section class="perks">', m + '<section class="perks">', 1)
 
     def p_seek(s):
-        return super().p_seek().replace('<section class="route">', f'<section class="wide-shot"><div class="shot">{s.img("stock")}</div></section><section class="route">', 1)
+        return super().p_seek().replace('<section class="climb">', f'<section class="wide-shot"><div class="shot">{s.img("dawn")}</div></section><section class="climb">', 1)
 
     def p_emp(s):
-        return super().p_emp().replace('<section class="ask"', f'<section class="wide-shot"><div class="shot">{s.img("site")}</div></section><section class="ask"', 1)
+        return super().p_emp().replace('<section class="ask"', f'<section class="wide-shot"><div class="shot">{s.img("hall")}</div></section><section class="ask"', 1)

@@ -67,6 +67,14 @@ T = {
  "emph": ("Personeel nodig?", "Need staff?", "Precisa de pessoal?", "هل تحتاج إلى موظفين؟"),
  "empp": ("Van één dag tot een langdurig project. U vertelt wat u zoekt, wij stellen gescreende mensen voor.", "From one day to a long project. Tell us what you need and we introduce screened people.", "De um dia a um projeto longo. Diga-nos o que procura e apresentamos pessoas verificadas.", "من يوم واحد إلى مشروع طويل. أخبرنا بما تحتاجه وسنقدم لك أشخاصًا تم التحقق منهم."),
  "st1": ("vacatures", "jobs", "vagas", "وظيفة"), "st2": ("sectoren", "sectors", "setores", "قطاعات"), "st3": ("talen", "languages", "línguas", "لغات"), "st4": ("opgericht", "founded", "fundação", "سنة التأسيس"),
+ "endh2": ("Koffie in Lijnden?", "Coffee in Lijnden?", "Um café em Lijnden?", "قهوة في Lijnden؟"),
+ "endp2": ("Kom langs op de Tokyostraat 19-H of stuur een bericht.", "Visit us at Tokyostraat 19-H or send a message.", "Visite-nos na Tokyostraat 19-H ou envie uma mensagem.", "زرنا في Tokyostraat 19-H أو أرسل لنا رسالة."),
+ "endh3": ("Staat je baan er niet bij?", "Can't find your job?", "Não encontrou o seu trabalho?", "لم تجد وظيفتك؟"),
+ "endp3": ("Vertel ons wat je zoekt. We kijken met je mee.", "Tell us what you're looking for. We'll look with you.", "Diga-nos o que procura. Procuramos consigo.", "أخبرنا عمّا تبحث وسنبحث معك."),
+ "endh4": ("Welke uren passen bij jou?", "Which hours suit you?", "Que horário lhe convém?", "ما الأوقات التي تناسبك؟"),
+ "endp4": ("Vroeg, laat of in de nacht. Vertel het ons.", "Early, late or at night. Tell us.", "Cedo, tarde ou à noite. Diga-nos.", "صباحًا أو مساءً أو ليلًا. أخبرنا."),
+ "whye": ("Waarom bedrijven ons bellen", "Why companies call us", "Porque as empresas nos ligam", "لماذا تتصل بنا الشركات"),
+ "four": ("Vier stappen. Meer niet.", "Four steps. That's all.", "Quatro passos. Só isso.", "أربع خطوات فقط"),
  "endh": ("Morgen aan het werk?", "Working tomorrow?", "A trabalhar amanhã?", "تعمل غدًا؟"),
  "endp": ("App of bel ons. Je krijgt een echt mens aan de lijn.", "Message or call us. You'll talk to a real person.", "Envie mensagem ou ligue. Vai falar com uma pessoa real.", "راسلنا أو اتصل بنا وستتحدث مع شخص حقيقي."),
  "callus": ("Bel ons", "Call us", "Ligue-nos", "اتصل بنا"),
@@ -277,4 +285,13 @@ LEGAL = {
   (("Geen trackingcookies", "No tracking cookies", "Sem cookies de rastreio", "لا ملفات تتبع"), ("Deze website plaatst geen cookies en volgt je niet. Daarom zie je hier ook geen cookiemelding.", "This website sets no cookies and does not track you. That's why you don't see a cookie banner.", "Este site não usa cookies nem o rastreia. Por isso não vê nenhum aviso de cookies.", "هذا الموقع لا يستخدم ملفات الارتباط ولا يتتبعك. لذلك لا يظهر لك أي إشعار.")),
   (("Links naar andere diensten", "Links to other services", "Ligações externas", "روابط خارجية"), ("Open je WhatsApp of Google Maps via onze website, dan gelden de regels van die dienst.", "If you open WhatsApp or Google Maps from our website, that service's own rules apply.", "Ao abrir o WhatsApp ou o Google Maps, aplicam-se as regras desses serviços.", "عند فتح واتساب أو خرائط Google من موقعنا تسري قواعد تلك الخدمة.")),
  ],
+}
+
+
+# every sector page has its own headings: (how we work, the jobs)
+SECHEAD = {
+    "transport": (("Zo houden we alles rijdend", "How we keep things moving", "Como mantemos tudo em movimento", "هكذا نُبقي كل شيء في حركة"), ("Vacatures in transport", "Jobs in transport", "Vagas em transportes", "وظائف النقل")),
+    "bouw": (("Zo bouwen we", "How we build", "Como construímos", "هكذا نبني"), ("Vacatures in de bouw", "Jobs in construction", "Vagas na construção", "وظائف البناء")),
+    "schoonmaak": (("Zo maken we schoon", "How we clean", "Como limpamos", "هكذا ننظّف"), ("Vacatures in de schoonmaak", "Jobs in cleaning", "Vagas na limpeza", "وظائف التنظيف")),
+    "beveiliging": (("Zo waken we", "How we keep watch", "Como vigiamos", "هكذا نحرس"), ("Vacatures in de beveiliging", "Jobs in security", "Vagas na segurança", "وظائف الأمن")),
 }
