@@ -63,7 +63,7 @@ class Foto(B.Site):
             fr += f'<article class="fr"><div class="fi">{s.img(SEC[k][0])}</div><div class="ft"><p class="cl"><time>{clock}</time>{s.x(name)}</p><h2 class="mega">{s.x(h)}</h2><p class="lead">{s.x(p)}</p><div class="row">{s.btn(s.u("sectoren/" + slug), t("nvac").format(sum(j[0] == k for j in JOBS)))}</div></div></article>'
         rail = "".join(f'<li><button data-go="{n}"><span>{nm}</span><time>{c}</time></button></li>' for n, (c, nm) in enumerate([("05:00", "Het Werkt MA")] + [(SECTORS[k][1], s.x(SECTORS[k][3])) for k in B.ORDER]))
         b = f'<section class="film"><div class="fst">{fr}<div class="clk" aria-hidden="true"><b>05</b><i>:</i><b>00</b></div><div class="bar" aria-hidden="true"><i></i></div><ol class="rail">{rail}</ol></div></section>'
-        stats = "".join(f'<div><dt>{t(k)}</dt><dd data-n="{n}">{n}</dd></div>' for k, n in (("st1", len(JOBS)), ("st2", 4), ("st3", 4), ("st4", 2015)))
+        stats = "".join(f'<div><dt>{t(k)}</dt><dd data-n="{n}">{n}</dd></div>' for k, n in (("st1", len(JOBS)), ("st2", 4), ("st3", 4), ("st4", 2025)))
         b += s.deck()
         b += f'<section class="grow"><div class="gst"><div class="gbox"><div class="gim">{s.img("crew")}</div><div class="gsh"></div></div><div class="wrap gtx"><h2 class="huge">{t("emph")}</h2><p class="lead">{t("empp")}</p><div class="row">{s.btn(s.u("werkgevers"), t("request"))}</div></div></div></section><section class="nums"><div class="wrap"><dl class="stats">{stats}</dl></div></section>'
         b += s.whyhome()
