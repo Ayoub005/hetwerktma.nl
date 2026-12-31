@@ -90,7 +90,7 @@ T = {
  # employers page
  "eh": ("Mensen die er staan", "People who show up", "Pessoas que aparecem", "أشخاص يمكنك الاعتماد عليهم"),
  "ep": ("Betrouwbaar personeel wanneer u het nodig heeft, zonder papierwerk.", "Reliable staff when you need them, without the paperwork.", "Pessoal de confiança quando precisa, sem burocracia.", "موظفون موثوقون عند الحاجة وبدون أعمال ورقية."),
- "servh": ("Drie manieren om samen te werken", "Three ways to work together", "Três formas de trabalhar juntos", "ثلاث طرق للتعاون"),
+ "servh": ("Twee manieren om samen te werken", "Two ways to work together", "Duas formas de trabalhar juntos", "طريقتان للتعاون"),
  "formh": ("Hoeveel handen heeft u nodig?", "How many hands do you need?", "De quantas mãos precisa?", "كم عاملًا تحتاج؟"),
  "formp": ("We nemen binnen 24 uur contact met u op.", "We contact you within 24 hours.", "Contactamos em 24 horas.", "سنتواصل معك خلال 24 ساعة."),
  "howh": ("Van telefoontje tot versterking", "From phone call to extra hands", "Do telefonema ao reforço da equipa", "من المكالمة إلى الدعم"),
@@ -214,7 +214,6 @@ ESTEPS = [
 SERVICES = [
  (("Uitzenden", "Temporary staffing", "Trabalho temporário", "التوظيف المؤقت"), ("Flexibel personeel voor korte of lange tijd. Wij regelen de administratie.", "Flexible staff for a short or long time. We handle the admin.", "Pessoal flexível por pouco ou muito tempo. Tratamos da administração.", "موظفون مرنون لفترة قصيرة أو طويلة. ونتولى نحن الإدارة.")),
  (("Detacheren", "Secondment", "Destacamento", "الإعارة"), ("Een vaste medewerker op uw locatie voor langere projecten. Wij blijven juridisch werkgever.", "A regular employee at your site for longer projects. We remain the legal employer.", "Um trabalhador fixo no seu local para projetos longos. Continuamos a ser o empregador legal.", "موظف ثابت في موقعك للمشاريع الطويلة. ونبقى نحن صاحب العمل القانوني.")),
- (("Payrolling", "Payrolling", "Payroll", "إدارة الرواتب"), ("U kiest zelf uw mensen. Wij verzorgen het werkgeverschap en de salarissen.", "You choose your own people. We take care of employment and pay.", "Escolhe as suas pessoas. Tratamos do contrato e dos salários.", "تختار موظفيك بنفسك ونتولى نحن التوظيف والرواتب.")),
 ]
 ZZP = [
  (("ZZP / freelance", "Freelance (ZZP)", "Independente (ZZP)", "العمل الحر (ZZP)"), ("Flexibele inzet, eigen tarieven en directe facturatie. We werken vooral met zzp'ers.", "Flexible work, own rates and direct invoicing. We mainly work with freelancers.", "Trabalho flexível, tarifas próprias e faturação direta. Trabalhamos sobretudo com independentes.", "عمل مرن وأسعار خاصة وفوترة مباشرة. نعمل بشكل أساسي مع أصحاب العمل الحر.")),
@@ -253,7 +252,6 @@ STATS = [  # the owner's own numbers, from his current website. Let him confirm 
 SERVLIST = [
  [("Snelle invulling van vacatures", "Vacancies filled fast", "Vagas preenchidas rapidamente", "شغل الوظائف بسرعة"), ("Geen langlopende verplichtingen", "No long-term obligations", "Sem obrigações a longo prazo", "بدون التزامات طويلة الأمد")],
  [("Vaste medewerker op uw locatie", "A regular employee at your site", "Trabalhador fixo no seu local", "موظف ثابت في موقعك"), ("Flexibiliteit met zekerheid", "Flexibility with certainty", "Flexibilidade com segurança", "مرونة مع ضمان")],
- [("U behoudt de selectie", "You keep control of selection", "A seleção continua a ser sua", "الاختيار يبقى بيدك"), ("Volledige salarisadministratie", "Full payroll administration", "Processamento salarial completo", "إدارة كاملة للرواتب")],
 ]
 FREE = [("Gratis inschrijving", "Free sign-up", "Inscrição gratuita", "تسجيل مجاني"), ("Persoonlijke begeleiding", "Personal guidance", "Acompanhamento pessoal", "مرافقة شخصية"), ("Snel aan het werk", "At work fast", "A trabalhar rapidamente", "بدء العمل بسرعة"), ("Hulp in vier talen", "Help in four languages", "Ajuda em quatro línguas", "مساعدة بأربع لغات")]
 SNA = [
