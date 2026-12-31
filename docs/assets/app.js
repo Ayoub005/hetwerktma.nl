@@ -259,12 +259,18 @@
   const q = $('#q'), fs = $('#fs');
   if (q) { const run = () => { let n = 0; $$('.jobs li').forEach(l => { const ok = (!fs.value || l.dataset.s === fs.value) && q.value.toLowerCase().trim().split(/\s+/).every(w => l.dataset.q.includes(w)); l.hidden = !ok; n += ok; }); $('.count b').textContent = n; $('.none').hidden = n > 0; }; q.oninput = fs.onchange = run; }
 
-  /* ---- people slider ---- */
-  const range = $('input[type=range]'), crew = $('.crew');
-  if (crew) {
-    const one = i => `<svg viewBox="0 0 30 52"><circle cx="15" cy="8" r="7" fill="currentColor"/><path d="M4 26q0 -8 11 -8t11 8v12h-5v12H9V38H4z" fill="currentColor"/></svg>`;
-    const run = () => { const n = +range.value; $('.hm').textContent = n; range.style.setProperty('--v', (n - 1) / 49); while (crew.children.length > n) crew.lastChild.remove(); while (crew.children.length < n) crew.insertAdjacentHTML('beforeend', one(crew.children.length)); };
-    range.oninput = run; run();
+  /* ---- how many people: type any number, or use the buttons (hold one to go faster) ---- */
+  const num = $('.num .hm'), crew = $('.crew');
+  if (num) {
+    const one = `<svg viewBox="0 0 30 52"><circle cx="15" cy="8" r="7" fill="currentColor"/><path d="M4 26q0 -8 11 -8t11 8v12h-5v12H9V38H4z" fill="currentColor"/></svg>`; let last = 5;
+    const clean = v => v.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/\D/g, '').replace(/^0+/, '').slice(0, 5);
+    const run = () => { const v = clean(num.value); if (v !== num.value) num.value = v; if (v) last = +v; num.style.width = Math.max(1, v.length) + .15 + 'ch'; $('.num [data-d="-1"]').disabled = last <= 1; if (crew) { const n = Math.min(last, 50); while (crew.children.length > n) crew.lastChild.remove(); while (crew.children.length < n) crew.insertAdjacentHTML('beforeend', one); } };
+    const step = d => { num.value = clamp1(last + d); num.dispatchEvent(new Event('input', { bubbles: true })); }, clamp1 = n => Math.min(99999, Math.max(1, n));
+    num.addEventListener('input', run); num.addEventListener('change', () => { if (!num.value) { num.value = last; run(); } }); num.addEventListener('focus', () => num.select());
+    num.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowDown: -1 }[e.key]; if (d) { e.preventDefault(); step(d); } });
+    $$('.num button').forEach(b => { const d = +b.dataset.d; let t = 0, held = false; const stop = () => { clearTimeout(t); t = 0; }; b.addEventListener('pointerdown', e => { if (e.button) return; held = false; let n = 0; const go = () => { held = true; step(d * (++n > 25 ? 10 : 1)); t = setTimeout(go, 85); }; t = setTimeout(go, 420); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, stop)); b.addEventListener('contextmenu', e => e.preventDefault()); b.addEventListener('click', () => { if (!held) step(d); held = false; }); });
+    run();
   }
 
   /* ---- forms: nothing is stored, the message opens in WhatsApp or the mail app ---- */
@@ -275,7 +281,7 @@
     f.addEventListener('input', e => { const x = e.target, b = box(x); if (b && b.classList.contains('bad') && x.checkValidity()) mark(x, false); if ('grow' in x.dataset) { x.style.height = 'auto'; x.style.height = x.scrollHeight + 2 + 'px'; } f.classList.remove('sent'); fill(); });
     f.addEventListener('change', fill); f.addEventListener('focusout', e => { const x = e.target; if (x.matches('input,textarea') && x.value && !x.checkValidity()) mark(x, true); }); fill();
     f.addEventListener('submit', e => {
-      e.preventDefault(); const wrong = $$('input,select,textarea', f).filter(x => !x.checkValidity() || (x.required && x.type !== 'checkbox' && !x.value.trim())); $$('input:not([type=hidden],[type=range]),select,textarea', f).forEach(x => mark(x, wrong.includes(x)));
+      e.preventDefault(); const wrong = $$('input,select,textarea', f).filter(x => !x.checkValidity() || (x.required && x.type !== 'checkbox' && !x.value.trim())); $$('input:not([type=hidden],.hm),select,textarea', f).forEach(x => mark(x, wrong.includes(x)));
       if (wrong.length) { if (!calm) wrong.forEach(x => box(x).animate([0, -7, 6, -4, 2, 0].map(v => ({ translate: v + 'px' })), { duration: 420, easing: 'ease-out' })); wrong[0].focus(); return; }
       const lines = $$('[data-label]', f).filter(x => x.value).map(x => `${x.dataset.label}: ${x.type === 'date' ? x.value.split('-').reverse().join('-') : x.value}`), text = [f.dataset.msg, '', ...lines].join('\n'), enc = encodeURIComponent;
       if (e.submitter && e.submitter.value === 'mail') location.href = `mailto:${D.mail}?subject=${enc(f.dataset.msg)}&body=${enc(text)}`; else window.open(`https://wa.me/${D.wa}?text=${enc(text)}`, '_blank', 'noopener');

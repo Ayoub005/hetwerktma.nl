@@ -47,7 +47,7 @@ T = {
  "email": ("E-mailadres", "Email address", "E-mail", "البريد الإلكتروني"), "optional": ("optioneel", "optional", "opcional", "اختياري"),
  "job": ("Gewenste functie", "Job you want", "Função pretendida", "الوظيفة المطلوبة"), "message": ("Bericht", "Message", "Mensagem", "الرسالة"),
  "company": ("Bedrijfsnaam", "Company name", "Nome da empresa", "اسم الشركة"), "person": ("Contactpersoon", "Contact person", "Pessoa de contacto", "الشخص المسؤول"),
- "sector": ("Sector", "Sector", "Setor", "القطاع"), "howmany": ("Aantal mensen", "Number of people", "Número de pessoas", "عدد الأشخاص"),
+ "sector": ("Sector", "Sector", "Setor", "القطاع"), "less": ("Eén minder", "One less", "Menos um", "أقل بواحد"), "more": ("Eén meer", "One more", "Mais um", "أكثر بواحد"), "howmany": ("Aantal mensen", "Number of people", "Número de pessoas", "عدد الأشخاص"),
  "start": ("Startdatum", "Start date", "Data de início", "تاريخ البدء"), "where": ("Werklocatie", "Work location", "Local de trabalho", "موقع العمل"),
  "viawa": ("Verstuur via WhatsApp", "Send via WhatsApp", "Enviar por WhatsApp", "أرسل عبر واتساب"),
  "viamail": ("Verstuur via e-mail", "Send by email", "Enviar por e-mail", "أرسل بالبريد"),
